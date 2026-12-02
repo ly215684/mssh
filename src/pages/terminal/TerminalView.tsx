@@ -15,7 +15,14 @@ import { TOOLBAR_META } from './toolbarMeta'
 import { Spinner, Tooltip } from '../../components/ui'
 
 /** Telnet 连接不支持的工具栏按钮 */
-const TELNET_HIDDEN = new Set<ToolbarItemId>(['docker', 'cron', 'monitor', 'system', 'sftp'])
+const TELNET_HIDDEN = new Set<ToolbarItemId>([
+  'docker',
+  'cron',
+  'monitor',
+  'firewall',
+  'system',
+  'sftp',
+])
 
 const BTN_CLASS =
   'size-7 flex items-center justify-center rounded-md transition-colors'
@@ -31,6 +38,7 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
   const openDocker = useSessionStore(s => s.openDocker)
   const openCron = useSessionStore(s => s.openCron)
   const openMonitor = useSessionStore(s => s.openMonitor)
+  const openFirewall = useSessionStore(s => s.openFirewall)
   const openSystem = useSessionStore(s => s.openSystem)
   const disconnect = useSessionStore(s => s.disconnect)
   const aiPanelOpen = useUiStore(s => s.aiPanelOpen)
@@ -71,6 +79,12 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
       icon: <TOOLBAR_META.monitor.icon size={15} />,
       className: '',
       onClick: () => openMonitor(tab.connectionId),
+    },
+    firewall: {
+      label: t('term.firewall'),
+      icon: <TOOLBAR_META.firewall.icon size={15} />,
+      className: '',
+      onClick: () => openFirewall(tab.connectionId),
     },
     system: {
       label: t('term.system'),

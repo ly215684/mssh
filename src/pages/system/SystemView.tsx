@@ -8,7 +8,6 @@ import {
   RotateCw,
   Search,
   Server,
-  Shield,
   Square,
   Trash2,
 } from 'lucide-react'
@@ -21,7 +20,6 @@ import {
   Empty,
   Input,
   Modal,
-  Select,
   Spinner,
   Tabs,
   Tooltip,
@@ -30,9 +28,8 @@ import {
   message,
 } from '../../components/ui'
 
-type SysTab = 'services' | 'packages' | 'firewall'
+type SysTab = 'services' | 'packages'
 type PkgManager = 'apt-get' | 'dnf' | 'yum' | 'apk' | 'pacman' | 'zypper'
-type FirewallKind = 'ufw' | 'firewall-cmd' | 'nft' | 'iptables'
 
 interface ServiceRow {
   unit: string
@@ -45,11 +42,6 @@ interface ServiceRow {
 interface PkgRow {
   name: string
   version: string
-}
-
-interface UfwRule {
-  num: number
-  raw: string
 }
 
 /** POSIX 单引号包裹 */
@@ -111,13 +103,6 @@ export function SystemView({ tab }: { tab: SessionTab }) {
   const [packages, setPackages] = useState<PkgRow[]>([])
   const [pkgQuery, setPkgQuery] = useState('')
   const [installName, setInstallName] = useState('')
-
-  // ---- 防火墙 ----
-  const [fw, setFw] = useState<FirewallKind | null>(null)
-  const [fwText, setFwText] = useState('')
-  const [ufwRules, setUfwRules] = useState<UfwRule[]>([])
-  const [fwPort, setFwPort] = useState('')
-  const [fwProto, setFwProto] = useState<'tcp' | 'udp'>('tcp')
 
   const runOp = useCallback(async (label: string, fn: () => Promise<void>) => {
     setOpLabel(label)
@@ -203,52 +188,19 @@ export function SystemView({ tab }: { tab: SessionTab }) {
     setPackages(rows)
   }, [sessionId])
 
-  const loadFirewall = useCallback(async () => {
-    if (!sessionId) return
-    const det = await window.api.sshExec(
-      sessionId,
-      'for c in ufw firewall-cmd nft iptables; do command -v $c >/dev/null 2>&1 && { echo $c; break; }; done',
-    )
-    const kind = det.stdout.trim() as FirewallKind
-    if (!kind) {
-      setFw(null)
-      setFwText('')
-      setUfwRules([])
-      return
-    }
-    setFw(kind)
-    if (kind === 'ufw') {
-      const out = await runOk(sessionId, `${sudo}LC_ALL=C ufw status numbered 2>&1`)
-      setFwText(out)
-      const rules: UfwRule[] = []
-      for (const line of out.split('\n')) {
-        const m = line.match(/^\[\s*(\d+)\]\s+(.+)$/)
-        if (m) rules.push({ num: Number(m[1]), raw: m[2].trim() })
-      }
-      setUfwRules(rules)
-    } else if (kind === 'firewall-cmd') {
-      setFwText(await runOk(sessionId, 'firewall-cmd --list-all 2>&1'))
-    } else if (kind === 'nft') {
-      setFwText(await runOk(sessionId, `${sudo}nft list ruleset 2>&1`))
-    } else {
-      setFwText(await runOk(sessionId, `${sudo}iptables -L -n --line-numbers 2>&1`))
-    }
-  }, [sessionId, sudo])
-
   const load = useCallback(async () => {
     if (!sessionId) return
     setLoading(true)
     setLoadError(null)
     try {
       if (tabKey === 'services') await loadServices()
-      else if (tabKey === 'packages') await loadPackages()
-      else await loadFirewall()
+      else await loadPackages()
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e))
     } finally {
       setLoading(false)
     }
-  }, [sessionId, tabKey, loadServices, loadPackages, loadFirewall])
+  }, [sessionId, tabKey, loadServices, loadPackages])
 
   useEffect(() => {
     if (sessionId) void load()
@@ -323,57 +275,6 @@ export function SystemView({ tab }: { tab: SessionTab }) {
     })
   }
 
-  /** 防火墙放行端口 */
-  const allowPort = async () => {
-    const port = Number(fwPort)
-    if (!sessionId || !fw) return
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      await errorAlert(t('system.fw.invalidPort'), t('system.fw.invalidPortHint'))
-      return
-    }
-    const ok = await confirm({
-      title: t('system.fw.allowTitle'),
-      content: t('system.fw.allowConfirm', { port, proto: fwProto }),
-    })
-    if (!ok) return
-    let cmd: string
-    if (fw === 'ufw') cmd = `${sudo}ufw allow ${port}/${fwProto} 2>&1`
-    else if (fw === 'firewall-cmd')
-      cmd = `${sudo}firewall-cmd --permanent --add-port=${port}/${fwProto} && ${sudo}firewall-cmd --reload 2>&1`
-    else if (fw === 'nft')
-      cmd = `${sudo}nft add rule inet filter input ${fwProto} dport ${port} accept 2>&1`
-    else cmd = `${sudo}iptables -I INPUT -p ${fwProto} --dport ${port} -j ACCEPT 2>&1`
-    await runOp(t('system.fw.applying'), async () => {
-      try {
-        await runOk(sessionId, cmd)
-        message.success(t('system.fw.allowDone', { port }))
-        setFwPort('')
-        await loadFirewall()
-      } catch (e) {
-        await errorAlert(t('system.opFailed'), e)
-      }
-    })
-  }
-
-  const deleteUfwRule = async (rule: UfwRule) => {
-    if (!sessionId) return
-    const ok = await confirm({
-      title: t('system.fw.deleteTitle'),
-      content: t('system.fw.deleteConfirm', { rule: rule.raw }),
-      danger: true,
-    })
-    if (!ok) return
-    await runOp(t('system.fw.applying'), async () => {
-      try {
-        await runOk(sessionId, `${sudo}ufw --force delete ${rule.num} 2>&1`)
-        message.success(t('system.fw.deleteDone'))
-        await loadFirewall()
-      } catch (e) {
-        await errorAlert(t('system.opFailed'), e)
-      }
-    })
-  }
-
   const filteredServices = useMemo(() => {
     const kw = svcQuery.trim().toLowerCase()
     if (!kw) return services
@@ -393,7 +294,6 @@ export function SystemView({ tab }: { tab: SessionTab }) {
   const tabs = [
     { key: 'services' as const, label: t('system.tab.services'), icon: <Server size={14} /> },
     { key: 'packages' as const, label: t('system.tab.packages'), icon: <Package size={14} /> },
-    { key: 'firewall' as const, label: t('system.tab.firewall'), icon: <Shield size={14} /> },
   ]
 
   const body = (
@@ -451,7 +351,7 @@ export function SystemView({ tab }: { tab: SessionTab }) {
               </>
             )}
           </div>
-        ) : loading && !services.length && !packages.length && !fwText ? (
+        ) : loading && !services.length && !packages.length ? (
           <div className="h-full flex items-center justify-center gap-2 text-dim">
             <Spinner size={18} />
             <span className="text-xs">{t('common.loading')}</span>
@@ -556,7 +456,7 @@ export function SystemView({ tab }: { tab: SessionTab }) {
               </div>
             </div>
           )
-        ) : tabKey === 'packages' ? (
+        ) : (
           pm === null ? (
             <Empty icon={<Package size={30} strokeWidth={1.5} />} text={t('system.pkg.unavailable')} />
           ) : (
@@ -636,74 +536,6 @@ export function SystemView({ tab }: { tab: SessionTab }) {
               </div>
             </div>
           )
-        ) : fw === null ? (
-          <Empty icon={<Shield size={30} strokeWidth={1.5} />} text={t('system.fw.unavailable')} />
-        ) : (
-          <div className="flex flex-col h-full">
-            <div className="flex flex-wrap items-center gap-2 px-3 h-10 border-b border-bd shrink-0">
-              <span className="text-[11px] text-faint shrink-0">{fw}</span>
-              <div className="w-24">
-                <Input
-                  value={fwPort}
-                  onChange={e => setFwPort(e.target.value.replace(/[^\d]/g, ''))}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') void allowPort()
-                  }}
-                  placeholder={t('system.fw.portPh')}
-                  type="number"
-                  min={1}
-                  max={65535}
-                />
-              </div>
-              <div className="w-24">
-                <Select
-                  value={fwProto}
-                  onChange={v => setFwProto(v as 'tcp' | 'udp')}
-                  options={[
-                    { value: 'tcp', label: 'TCP' },
-                    { value: 'udp', label: 'UDP' },
-                  ]}
-                />
-              </div>
-              <Button size="sm" variant="primary" disabled={!fwPort} onClick={() => void allowPort()}>
-                {t('system.fw.allow')}
-              </Button>
-              <span className="text-[11px] text-faint">{t('system.fw.allowHint')}</span>
-            </div>
-            <div className="flex-1 overflow-auto p-3">
-              {fw === 'ufw' && ufwRules.length > 0 ? (
-                <table className="w-full text-[12px] border-collapse max-w-3xl">
-                  <thead>
-                    <tr className="text-dim border-b border-bd">
-                      <th className="font-normal px-2 h-8 text-left w-16">#</th>
-                      <th className="font-normal px-2 h-8 text-left">{t('system.fw.rules')}</th>
-                      <th className="font-normal px-2 h-8 text-right w-20">{t('system.actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ufwRules.map(r => (
-                      <tr key={r.num} className="border-b border-bd/40 hover:bg-hover">
-                        <td className="px-2 h-8 text-dim tabular-nums">{r.num}</td>
-                        <td className="px-2 h-8 font-mono text-fg">{r.raw}</td>
-                        <td className="px-2 h-8 text-right">
-                          <SvcBtn label={t('system.fw.delete')} onClick={() => void deleteUfwRule(r)}>
-                            <Trash2 size={12} />
-                          </SvcBtn>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <pre className="text-[12px] leading-relaxed font-mono text-dim whitespace-pre-wrap selectable break-all">
-                  {fwText || t('common.empty')}
-                </pre>
-              )}
-              {fw !== 'ufw' && (
-                <div className="text-[11px] text-faint mt-3">{t('system.fw.rawHint')}</div>
-              )}
-            </div>
-          </div>
         )}
 
         {opLabel && (

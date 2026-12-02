@@ -29,6 +29,7 @@ interface SessionState {
   openCron: (connectionId: string) => Promise<void>
   openVnc: (connectionId: string) => Promise<void>
   openMonitor: (connectionId: string) => Promise<void>
+  openFirewall: (connectionId: string) => Promise<void>
   openSystem: (connectionId: string) => Promise<void>
   closeTab: (tabId: string) => void
   setActive: (tabId: string) => void
@@ -48,6 +49,7 @@ function tabTitle(type: SessionTab['type'], connName: string): string {
   if (type === 'docker') return 'Docker'
   if (type === 'cron') return 'Cron'
   if (type === 'monitor') return 'Monitor'
+  if (type === 'firewall') return 'Firewall'
   if (type === 'system') return 'System'
   // terminal / vnc 均显示连接名
   return connName
@@ -349,6 +351,27 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     get().saveLayout()
   },
 
+  openFirewall: async connectionId => {
+    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'firewall')
+    if (existed) {
+      set({ activeTabId: existed.id })
+      return
+    }
+    const tabId = `${connectionId}-firewall`
+    await ensureSession(get, set, connectionId)
+    set(s => {
+      if (s.tabs.some(t => t.id === tabId)) return {}
+      return {
+        tabs: [
+          ...s.tabs,
+          { id: tabId, connectionId, type: 'firewall', title: tabTitle('firewall', '') },
+        ],
+        activeTabId: tabId,
+      }
+    })
+    get().saveLayout()
+  },
+
   closeTab: tabId => {
     const tab = get().tabs.find(t => t.id === tabId)
     if (!tab) return
@@ -467,6 +490,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       else if (tab.type === 'docker') await get().openDocker(tab.connectionId)
       else if (tab.type === 'cron') await get().openCron(tab.connectionId)
       else if (tab.type === 'monitor') await get().openMonitor(tab.connectionId)
+      else if (tab.type === 'firewall') await get().openFirewall(tab.connectionId)
       else if (tab.type === 'system') await get().openSystem(tab.connectionId)
       else await get().openSftp(tab.connectionId)
     }

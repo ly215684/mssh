@@ -6,6 +6,7 @@ import {
   Monitor,
   Plus,
   Server,
+  Shield,
   SquareTerminal,
   X,
 } from 'lucide-react'
@@ -47,6 +48,8 @@ export function TabBar() {
               <CalendarClock size={13} className="shrink-0" />
             ) : tab.type === 'monitor' ? (
               <Activity size={13} className="shrink-0" />
+            ) : tab.type === 'firewall' ? (
+              <Shield size={13} className="shrink-0" />
             ) : tab.type === 'system' ? (
               <Server size={13} className="shrink-0" />
             ) : (

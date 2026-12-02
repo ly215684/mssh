@@ -14,6 +14,7 @@ import { SftpView } from '../pages/sftp/SftpView'
 import { DockerView } from '../pages/docker/DockerView'
 import { CronView } from '../pages/cron/CronView'
 import { MonitorView } from '../pages/monitor/MonitorView'
+import { FirewallView } from '../pages/firewall/FirewallView'
 import { SystemView } from '../pages/system/SystemView'
 import { VncView } from '../pages/vnc/VncView'
 import { AiFloatingPanel } from '../pages/ai/AiView'
@@ -85,6 +86,8 @@ export function MainLayout() {
                 <CronView key={activeTab.id} tab={activeTab} />
               ) : activeTab.type === 'monitor' ? (
                 <MonitorView key={activeTab.id} tab={activeTab} />
+              ) : activeTab.type === 'firewall' ? (
+                <FirewallView key={activeTab.id} tab={activeTab} />
               ) : activeTab.type === 'system' ? (
                 <SystemView key={activeTab.id} tab={activeTab} />
               ) : (

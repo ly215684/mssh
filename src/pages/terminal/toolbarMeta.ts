@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Container,
   Server,
+  Shield,
   type LucideIcon,
 } from 'lucide-react'
 import type { ToolbarItemId } from '../../../electron/shared/types'
@@ -37,6 +38,12 @@ export const TOOLBAR_META: Record<ToolbarItemId, ToolbarMeta> = {
     icon: Activity,
     labelKey: 'term.monitor',
     descKey: 'settings.toolbar.monitorDesc',
+  },
+  firewall: {
+    id: 'firewall',
+    icon: Shield,
+    labelKey: 'term.firewall',
+    descKey: 'settings.toolbar.firewallDesc',
   },
   system: {
     id: 'system',

@@ -219,7 +219,14 @@ export interface SyncSettings {
 }
 
 /** 终端工具栏可配置按钮 */
-export type ToolbarItemId = 'ai' | 'docker' | 'cron' | 'monitor' | 'system' | 'sftp'
+export type ToolbarItemId =
+  | 'ai'
+  | 'docker'
+  | 'cron'
+  | 'monitor'
+  | 'firewall'
+  | 'system'
+  | 'sftp'
 
 /** 终端工具栏按钮状态 */
 export interface ToolbarItemState {
@@ -237,6 +244,7 @@ export const DEFAULT_TOOLBAR_ITEMS: ToolbarItemState[] = [
   { id: 'docker', enabled: true },
   { id: 'cron', enabled: true },
   { id: 'monitor', enabled: true },
+  { id: 'firewall', enabled: true },
   { id: 'system', enabled: true },
   { id: 'sftp', enabled: true },
 ]
@@ -326,7 +334,15 @@ export interface WebDavTestResult {
 }
 
 /** 会话标签类型 */
-export type TabType = 'terminal' | 'sftp' | 'docker' | 'cron' | 'vnc' | 'monitor' | 'system'
+export type TabType =
+  | 'terminal'
+  | 'sftp'
+  | 'docker'
+  | 'cron'
+  | 'vnc'
+  | 'monitor'
+  | 'firewall'
+  | 'system'
 
 /** 会话标签 */
 export interface SessionTab {

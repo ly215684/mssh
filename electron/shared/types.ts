@@ -373,6 +373,16 @@ export interface FileInfo {
   symlink?: boolean
 }
 
+/** 远程文件历史版本（仅本机存储，条目内容通过 id 另读） */
+export interface EditHistoryEntry {
+  /** 版本 id，形如 1765412345678-a1b2c3d4 */
+  id: string
+  /** 保存时间 ms */
+  savedAt: number
+  /** 内容字节数 */
+  size: number
+}
+
 /** SSH 会话信息（连接成功后回传） */
 export interface SshSessionInfo {
   sessionId: string

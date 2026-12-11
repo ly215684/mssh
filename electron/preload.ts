@@ -94,8 +94,14 @@ const api: RendererApi = {
   sftpRealpath: (sessionId, p) => ipcRenderer.invoke('sftp:realpath', sessionId, p),
   sftpHome: sessionId => ipcRenderer.invoke('sftp:home', sessionId),
   sftpReadFile: (sessionId, remotePath) => ipcRenderer.invoke('sftp:readFile', sessionId, remotePath),
-  sftpWriteFile: (sessionId, remotePath, content) =>
-    ipcRenderer.invoke('sftp:writeFile', sessionId, remotePath, content),
+  sftpWriteFile: (sessionId, remotePath, content, previousContent) =>
+    ipcRenderer.invoke('sftp:writeFile', sessionId, remotePath, content, previousContent),
+  sftpHistoryList: (sessionId, remotePath) =>
+    ipcRenderer.invoke('sftp:historyList', sessionId, remotePath),
+  sftpHistoryRead: (sessionId, remotePath, entryId) =>
+    ipcRenderer.invoke('sftp:historyRead', sessionId, remotePath, entryId),
+  sftpHistoryClear: (sessionId, remotePath) =>
+    ipcRenderer.invoke('sftp:historyClear', sessionId, remotePath),
   sftpTouch: (sessionId, remotePath) => ipcRenderer.invoke('sftp:touch', sessionId, remotePath),
   sftpExtract: (sessionId, remotePath) => ipcRenderer.invoke('sftp:extract', sessionId, remotePath),
   sftpHasUnzip: sessionId => ipcRenderer.invoke('sftp:hasUnzip', sessionId),

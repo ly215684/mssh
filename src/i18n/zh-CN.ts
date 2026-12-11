@@ -59,6 +59,17 @@ export default {
   'editor.dirtyConfirm': '文件有未保存的修改，确定关闭吗？',
   'editor.filesInDir': '目录文件',
   'editor.refreshFiles': '刷新列表',
+  'editor.history': '编辑历史',
+  'editor.historyTitle': '编辑历史',
+  'editor.historyHint': '每次保存会保留保存前的内容，仅存于本机（最近 30 个版本）',
+  'editor.historyEmpty': '暂无历史版本',
+  'editor.historyDiffHint': '左侧为历史版本，右侧为当前编辑器内容',
+  'editor.historyVersion': '版本',
+  'editor.historyRestore': '恢复到编辑器',
+  'editor.historyRestored': '已恢复到编辑器，请确认后保存',
+  'editor.historyClear': '清空历史',
+  'editor.historyClearConfirm': '确定清空该文件的所有历史版本吗？',
+  'editor.historyOpFailed': '编辑历史操作失败',
 
   // 新建连接
   'newConn.title': '新建连接',

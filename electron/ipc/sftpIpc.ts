@@ -1,5 +1,18 @@
 import { ipcMain } from 'electron'
 import * as sftp from '../services/sftpService'
+import {
+  clearSnapshots,
+  listSnapshots,
+  readSnapshot,
+} from '../services/editHistoryService'
+import { getSession } from '../services/sshService'
+
+/** 历史记录按主机隔离，需由当前会话解析主机信息 */
+function infoOf(sessionId: string) {
+  const session = getSession(sessionId)
+  if (!session) throw new Error('SSH 会话不存在或已断开')
+  return session.info
+}
 
 export function registerSftpIpc() {
   ipcMain.handle('sftp:list', (_e, sessionId: string, dir: string) => sftp.list(sessionId, dir))
@@ -20,8 +33,22 @@ export function registerSftpIpc() {
   ipcMain.handle('sftp:readFile', (_e, sessionId: string, remotePath: string) =>
     sftp.readFile(sessionId, remotePath),
   )
-  ipcMain.handle('sftp:writeFile', (_e, sessionId: string, remotePath: string, content: string) =>
-    sftp.writeFile(sessionId, remotePath, content),
+  ipcMain.handle(
+    'sftp:writeFile',
+    (_e, sessionId: string, remotePath: string, content: string, previousContent?: string) =>
+      sftp.writeFile(sessionId, remotePath, content, previousContent),
+  )
+  // 编辑历史（仅本机版本快照）
+  ipcMain.handle('sftp:historyList', (_e, sessionId: string, remotePath: string) =>
+    listSnapshots(infoOf(sessionId), remotePath),
+  )
+  ipcMain.handle(
+    'sftp:historyRead',
+    (_e, sessionId: string, remotePath: string, entryId: string) =>
+      readSnapshot(infoOf(sessionId), remotePath, entryId),
+  )
+  ipcMain.handle('sftp:historyClear', (_e, sessionId: string, remotePath: string) =>
+    clearSnapshots(infoOf(sessionId), remotePath),
   )
   ipcMain.handle('sftp:touch', (_e, sessionId: string, remotePath: string) => sftp.touch(sessionId, remotePath))
   ipcMain.handle('sftp:extract', (_e, sessionId: string, remotePath: string) =>

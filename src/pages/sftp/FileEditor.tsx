@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshCw, Save } from 'lucide-react'
+import { History, RefreshCw, Save } from 'lucide-react'
 import { Button, Modal, Spinner, Tooltip, confirm, errorAlert } from '../../components/ui'
 import { useT } from '../../i18n/I18nProvider'
 import { getGlobalT } from '../../i18n/I18nProvider'
@@ -8,6 +8,7 @@ import { useAppStore } from '../../stores/appStore'
 import { monaco, detectLanguage, getMonacoTheme, registerThemes } from '../../utils/monaco'
 import { BINARY_EXTS, extOf, isArchive, parentPath } from '../../utils/files'
 import type { FileInfo } from '../../../electron/shared/types'
+import { EditHistoryModal } from './EditHistoryModal'
 
 interface FileEditorProps {
   open: boolean
@@ -86,6 +87,8 @@ export function FileEditor({ open, sessionId, path, onClose }: FileEditorProps) 
   /** 同目录可编辑文件列表 */
   const [siblings, setSiblings] = useState<FileInfo[]>([])
   const [listLoading, setListLoading] = useState(false)
+  /** 编辑历史弹窗 */
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
@@ -348,9 +351,10 @@ export function FileEditor({ open, sessionId, path, onClose }: FileEditorProps) 
     const buf = buffersRef.current.get(target)
     if (!buf) return
     const value = buf.model.getValue()
+    const previous = buf.original
     setSaving(true)
     try {
-      await window.api.sftpWriteFile(sessionId, target, value)
+      await window.api.sftpWriteFile(sessionId, target, value, previous)
       buf.original = value
       setDirty(false)
       setByteSize(new Blob([value]).size)
@@ -368,6 +372,19 @@ export function FileEditor({ open, sessionId, path, onClose }: FileEditorProps) 
     }
   }
   handleSaveRef.current = handleSave
+
+  /** 把历史版本载入编辑器（不直接写远端，由用户确认后保存） */
+  const handleRestore = (content: string) => {
+    const buf = buffersRef.current.get(activePathRef.current)
+    const editor = editorRef.current
+    if (!buf || !editor) return
+    editor.executeEdits('history-restore', [
+      { range: buf.model.getFullModelRange(), text: content, forceMoveMarkers: true },
+    ])
+    editor.focus()
+    setHistoryOpen(false)
+    message.success(t('editor.historyRestored'))
+  }
 
   const handleClose = async () => {
     const anyDirty = [...buffersRef.current.values()].some(
@@ -388,7 +405,11 @@ export function FileEditor({ open, sessionId, path, onClose }: FileEditorProps) 
   return (
     <Modal
       open={open}
-      onClose={handleClose}
+      onClose={() => {
+        // 历史弹窗打开时 Esc/遮罩只关闭历史，不关闭编辑器
+        if (historyOpen) return
+        void handleClose()
+      }}
       width={1080}
       title={
         <div className="flex items-center gap-2 min-w-0">
@@ -399,6 +420,15 @@ export function FileEditor({ open, sessionId, path, onClose }: FileEditorProps) 
       footer={
         <>
           <div className="mr-auto flex items-center gap-3 text-[11px] text-faint">
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<History size={14} />}
+              disabled={!activePath || loading}
+              onClick={() => setHistoryOpen(true)}
+            >
+              {t('editor.history')}
+            </Button>
             {!loading && activePath && (
               <>
                 <span>{lineCount} {t('common.lines')}</span>
@@ -475,6 +505,16 @@ export function FileEditor({ open, sessionId, path, onClose }: FileEditorProps) 
           </div>
         </div>
       </div>
+
+      {/* 编辑历史：版本列表 + 与当前内容的差异对比 */}
+      <EditHistoryModal
+        open={historyOpen}
+        sessionId={sessionId}
+        path={activePath}
+        currentContent={buffersRef.current.get(activePath)?.model.getValue() ?? ''}
+        onRestore={handleRestore}
+        onClose={() => setHistoryOpen(false)}
+      />
     </Modal>
   )
 }

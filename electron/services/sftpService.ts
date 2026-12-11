@@ -8,6 +8,7 @@ import { promisify } from 'node:util'
 import { BrowserWindow } from 'electron'
 import type { FileInfo, TransferItem } from '../shared/types'
 import { getAll } from './configStore'
+import { recordSnapshot } from './editHistoryService'
 import { execCommand, execStream, getSession, onSessionClosed, type SshSession } from './sshService'
 import { sortEntries } from './localFs'
 
@@ -296,14 +297,26 @@ export function readFile(sessionId: string, remotePath: string): Promise<string>
   )
 }
 
-/** 写入文本到远程文件（覆盖） */
-export function writeFile(sessionId: string, remotePath: string, content: string): Promise<void> {
-  return getSftp(sessionId).then(
-    sftp =>
-      new Promise((resolve, reject) => {
-        sftp.writeFile(remotePath, Buffer.from(content, 'utf8'), err => (err ? reject(err) : resolve()))
-      }),
-  )
+/**
+ * 写入文本到远程文件（覆盖）。
+ * previousContent 为保存前的内容（由编辑器提供），写入成功后留存为历史版本；
+ * 未提供时不记录历史（如 touch 新建/清空文件）。
+ */
+export async function writeFile(
+  sessionId: string,
+  remotePath: string,
+  content: string,
+  previousContent?: string,
+): Promise<void> {
+  const sftp = await getSftp(sessionId)
+  await new Promise<void>((resolve, reject) => {
+    sftp.writeFile(remotePath, Buffer.from(content, 'utf8'), err => (err ? reject(err) : resolve()))
+  })
+  if (previousContent === undefined || previousContent === content || !previousContent) return
+  const session = getSession(sessionId)
+  if (!session) return
+  // 历史记录失败不影响保存主流程
+  await recordSnapshot(session.info, remotePath, previousContent).catch(() => {})
 }
 
 /** 创建空文件（已存在则截断） */

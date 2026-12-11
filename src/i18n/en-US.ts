@@ -59,6 +59,18 @@ export default {
   'editor.dirtyConfirm': 'The file has unsaved changes. Close anyway?',
   'editor.filesInDir': 'Files in Folder',
   'editor.refreshFiles': 'Refresh List',
+  'editor.history': 'Edit History',
+  'editor.historyTitle': 'Edit History',
+  'editor.historyHint':
+    'The previous content is kept before each save, stored locally (last 30 versions)',
+  'editor.historyEmpty': 'No history versions yet',
+  'editor.historyDiffHint': 'Left: history version, right: current editor content',
+  'editor.historyVersion': 'Version',
+  'editor.historyRestore': 'Restore to Editor',
+  'editor.historyRestored': 'Restored to the editor, save to apply',
+  'editor.historyClear': 'Clear History',
+  'editor.historyClearConfirm': 'Clear all history versions of this file?',
+  'editor.historyOpFailed': 'Edit history operation failed',
 
   // New connection
   'newConn.title': 'New Connection',

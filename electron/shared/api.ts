@@ -8,6 +8,7 @@ import type {
   AppSettings,
   ConnGroup,
   Connection,
+  EditHistoryEntry,
   ExecResult,
   FileInfo,
   LayoutState,
@@ -121,8 +122,19 @@ export interface RendererApi {
   sftpHome: (sessionId: string) => Promise<string>
   /** 读取远程文本文件（>2MB 或二进制会抛错） */
   sftpReadFile: (sessionId: string, path: string) => Promise<string>
-  /** 写入文本到远程文件（覆盖） */
-  sftpWriteFile: (sessionId: string, path: string, content: string) => Promise<void>
+  /** 写入文本到远程文件（覆盖）；previousContent 提供时留存为历史版本 */
+  sftpWriteFile: (
+    sessionId: string,
+    path: string,
+    content: string,
+    previousContent?: string,
+  ) => Promise<void>
+  /** 列出远程文件的历史版本（新 → 旧） */
+  sftpHistoryList: (sessionId: string, path: string) => Promise<EditHistoryEntry[]>
+  /** 读取指定历史版本内容 */
+  sftpHistoryRead: (sessionId: string, path: string, entryId: string) => Promise<string>
+  /** 清空远程文件的全部历史版本 */
+  sftpHistoryClear: (sessionId: string, path: string) => Promise<void>
   /** 创建空远程文件 */
   sftpTouch: (sessionId: string, path: string) => Promise<void>
   /** 远程解压（解压到同目录） */

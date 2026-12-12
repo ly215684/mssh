@@ -31,3 +31,4 @@ mssh.exe
 *.sw?
 OPTIMIZATION.md
 .trae/*
+.trae-html-share-packages/

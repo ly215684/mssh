@@ -23,12 +23,12 @@ textarea {
   user-select: text;
 }
 
-/* 无边框窗口拖拽区域 */
+/* 无边框窗口拖拽区域（MyGo 用 --app-region 自定义属性标记） */
 .app-drag {
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
 .app-no-drag {
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 
 /* 滚动条 */

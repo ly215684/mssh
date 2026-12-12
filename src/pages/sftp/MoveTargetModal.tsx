@@ -3,7 +3,7 @@ import { ArrowUp, File, Folder, FolderInput, RefreshCw } from 'lucide-react'
 import { Button, Modal, Spinner, Tooltip } from '../../components/ui'
 import { useT } from '../../i18n/I18nProvider'
 import { baseName, parentPath } from '../../utils/files'
-import type { FileInfo } from '../../../electron/shared/types'
+import type { FileInfo } from '@shared/types'
 
 /** 待移动条目 */
 export interface MoveItem {

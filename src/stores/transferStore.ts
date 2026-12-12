@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { TransferItem } from '../../electron/shared/types'
+import type { TransferItem } from '@shared/types'
 
 interface TransferState {
   /** 最近的任务在尾部 */

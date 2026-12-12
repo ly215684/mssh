@@ -33,7 +33,7 @@ import type {
   DockerImage,
   FileInfo,
   SessionTab,
-} from '../../../electron/shared/types'
+} from '@shared/types'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore } from '../../stores/sessionStore'
 import { useT } from '../../i18n/I18nProvider'

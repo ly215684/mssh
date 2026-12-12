@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ConnGroup, Connection } from '../../electron/shared/types'
+import type { ConnGroup, Connection } from '@shared/types'
 
 interface ConnState {
   connections: Connection[]

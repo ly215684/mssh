@@ -4,7 +4,7 @@ import type {
   AiMode,
   AiToolCall,
   ChatMessage,
-} from '../../electron/shared/types'
+} from '@shared/types'
 import { useAppStore } from './appStore'
 import { getGlobalT } from '../i18n/I18nProvider'
 

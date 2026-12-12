@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 发布脚本：更新版本号 → 提交 → 打 tag → 推送远端
+ * 发布脚本：更新版本号 → 写 CHANGELOG 版本段 → 提交 → 打 tag → 推送远端
  *
  * 用法：
  *   pnpm release            # patch +1 (0.0.x)
@@ -8,15 +8,17 @@
  *   pnpm release major      # major +1 (x.0.0)
  *   pnpm release 1.2.3      # 指定版本号
  *
- * 触发 GitHub Actions：推送 v* tag 后自动三平台打包并上传 Release
+ * mygo build 会把 CHANGELOG.md 中对应版本的段落作为更新说明，因此这里必须
+ * 在打 tag 之前写入该版本段；推送 v* tag 后 CI 三平台签名构建并上传草稿 Release。
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkgPath = path.join(root, 'package.json')
+const changelogPath = path.join(root, 'CHANGELOG.md')
 
 const die = msg => {
   console.error(`[release] ${msg}`)
@@ -74,19 +76,36 @@ if (!next || !/^\d+\.\d+\.\d+$/.test(next)) die(`无效的版本参数: "${arg}"
 const tag = `v${next}`
 if (run(`git tag -l ${tag}`)) die(`标签 ${tag} 已存在，请换一个版本号`)
 
-// ---------- 生成更新日志（上个 tag 以来的提交） ----------
-const notesPath = path.join(root, 'RELEASE_NOTES.md')
+// ---------- 生成 CHANGELOG 版本段（上个 tag 以来的提交） ----------
 const prevTag = canRun('git describe --tags --abbrev=0')
   ? run('git describe --tags --abbrev=0').trim()
   : null
 const range = prevTag ? `${prevTag}..HEAD` : 'HEAD'
 const commits = run(`git log --no-merges --pretty=format:"- %s (%h)" ${range}`).trim()
-const notes =
-  `## ${tag} 更新内容\n\n` +
+const today = new Date().toISOString().slice(0, 10)
+const remoteUrl = run('git remote get-url origin').trim()
+const repoUrl = remoteUrl
+  .replace(/^git@github\.com:/, 'https://github.com/')
+  .replace(/\.git$/, '')
+const compare = prevTag ? `\n\n**完整变更**: ${repoUrl}/compare/${prevTag}...${tag}\n` : '\n'
+
+const section =
+  `## [${next}] - ${today}\n\n` +
   (commits || '- 常规更新与问题修复') +
-  (prevTag ? `\n\n**完整变更**: ${prevTag}...${tag}\n` : '\n')
-writeFileSync(notesPath, notes, 'utf-8')
-console.log(`[release] 更新日志（${prevTag ? `${prevTag} 以来` : '全部提交'}）:\n${commits || '(无)'}`)
+  compare
+
+const header = '# Changelog\n\n本文件记录各版本的变更；发版时由 `scripts/release.mjs` 自动写入。\n\n'
+const existing = existsSync(changelogPath) ? readFileSync(changelogPath, 'utf-8') : header
+const body = existing.startsWith('# Changelog') ? existing : header + existing
+const sep = body.endsWith('\n\n') ? '' : body.endsWith('\n') ? '\n' : '\n\n'
+const updated = body + sep + section + '\n'
+writeFileSync(changelogPath, updated, 'utf-8')
+
+// mygo build 依赖该版本段生成更新说明，写入后立即校验
+if (!readFileSync(changelogPath, 'utf-8').includes(`## [${next}]`)) {
+  die('CHANGELOG.md 写入失败（版本段缺失）')
+}
+console.log(`[release] CHANGELOG 已写入 ${next}（${prevTag ? `${prevTag} 以来` : '全部提交'}）:\n${commits || '(无)'}`)
 
 // ---------- 更新版本号 ----------
 pkg.version = next
@@ -99,10 +118,10 @@ console.log(`[release] ${pkg.version} -> ${next}  (branch: ${branch})`)
 
 // ---------- 提交 + 打 tag + 推送 ----------
 try {
-  run(`git add package.json RELEASE_NOTES.md`)
+  run(`git add package.json CHANGELOG.md`)
   // 暂存区无变化 = 文件在 add 前被外部还原，明确报错而非让 commit 含糊失败
   if (!run('git diff --cached --name-only')) {
-    die('package.json 的修改未能进入暂存区（文件被外部程序还原）。请关闭编辑器中的 package.json 标签页后重试。')
+    die('版本号 / CHANGELOG 修改未能进入暂存区（文件被外部程序还原）。请关闭编辑器中的相关标签页后重试。')
   }
   run(`git commit -m "chore(release): ${tag}"`)
   run(`git tag -a ${tag} -m "Release ${tag}"`)
@@ -111,5 +130,5 @@ try {
   die(`git 操作失败：${e.message}\n可手动回滚版本号后重试`)
 }
 
-console.log(`[release] 已推送 ${branch} 与标签 ${tag}，GitHub Actions 将自动构建三平台安装包`)
+console.log(`[release] 已推送 ${branch} 与标签 ${tag}，GitHub Actions 将三平台签名构建并上传草稿 Release`)
 console.log(`[release] 查看进度: gh run watch 或仓库 Actions 页面`)

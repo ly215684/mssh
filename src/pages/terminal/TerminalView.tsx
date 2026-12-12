@@ -4,7 +4,7 @@ import {
   DEFAULT_TOOLBAR_ITEMS,
   type SessionTab,
   type ToolbarItemId,
-} from '../../../electron/shared/types'
+} from '@shared/types'
 import { useAppStore } from '../../stores/appStore'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore, SSH_RETRY_MAX_ATTEMPTS } from '../../stores/sessionStore'

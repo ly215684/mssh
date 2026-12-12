@@ -23,7 +23,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import type { FileInfo } from '../../../electron/shared/types'
+import type { FileInfo } from '@shared/types'
 import { useT } from '../../i18n/I18nProvider'
 import { getGlobalT } from '../../i18n/I18nProvider'
 import {
@@ -51,6 +51,7 @@ import {
 import { FileEditor } from './FileEditor'
 import { InstallPkgModal } from './InstallPkgModal'
 import { MoveTargetModal, type MoveItem } from './MoveTargetModal'
+import { registerExternalDrop } from '../../lib/externalDrop'
 
 /** 跨面板传输：来源侧 + 路径列表 */
 export type TransferSource = 'local' | 'remote'
@@ -559,6 +560,12 @@ export const FilePane = forwardRef<PaneHandle, FilePaneProps>(function FilePane(
     return isRemote && types.includes('Files')
   }
 
+  // 系统文件拖入（只有远程面板接收）：路径由 MyGo 的 onFileDrop 提供
+  useEffect(() => {
+    if (!isRemote) return
+    return registerExternalDrop('remote', paths => onTransfer('local', paths))
+  }, [isRemote, onTransfer])
+
   const onDrop = (e: ReactDragEvent) => {
     e.preventDefault()
     dragDepth.current = 0
@@ -566,18 +573,12 @@ export const FilePane = forwardRef<PaneHandle, FilePaneProps>(function FilePane(
     const dt = e.dataTransfer
     const otherMime = SRC_MIME[side === 'local' ? 'remote' : 'local']
     const raw = dt.getData(otherMime)
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw) as { side: TransferSource; paths: string[] }
-        if (parsed.side !== side && parsed.paths?.length) onTransfer(parsed.side, parsed.paths)
-      } catch {
-        /* 忽略非法数据 */
-      }
-      return
-    }
-    if (isRemote && dt.files.length) {
-      const paths = Array.from(dt.files).map(f => window.api.pathForFile(f)).filter(Boolean)
-      if (paths.length) onTransfer('local', paths)
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw) as { side: TransferSource; paths: string[] }
+      if (parsed.side !== side && parsed.paths?.length) onTransfer(parsed.side, parsed.paths)
+    } catch {
+      /* 忽略非法数据 */
     }
   }
 
@@ -596,6 +597,7 @@ export const FilePane = forwardRef<PaneHandle, FilePaneProps>(function FilePane(
 
   return (
     <div
+      data-pane={isRemote ? 'remote' : 'local'}
       className={`flex flex-col h-full min-w-0 relative ${dragOver ? 'bg-accent/5' : ''}`}
       onDragEnter={e => {
         if (!canDrop(e)) return

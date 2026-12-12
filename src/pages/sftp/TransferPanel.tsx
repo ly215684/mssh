@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, X } from 'lucide-react'
-import type { TransferStatus } from '../../../electron/shared/types'
+import type { TransferStatus } from '@shared/types'
 import { useT } from '../../i18n/I18nProvider'
 import { Progress, Tooltip } from '../../components/ui'
 import { queueSummary, cancelTransfer, useTransferStore } from '../../stores/transferStore'

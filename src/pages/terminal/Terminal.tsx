@@ -5,7 +5,7 @@ import { Terminal } from '@xterm/xterm'
 import type { ITheme } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { useAppStore } from '../../stores/appStore'
-import type { ThemeMode } from '../../../electron/shared/types'
+import type { ThemeMode } from '@shared/types'
 import { Clipboard, Copy } from 'lucide-react'
 import { useCtxStore } from '../../components/ui/ContextMenu'
 

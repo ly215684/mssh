@@ -1,5 +1,5 @@
 import { FileArchive, FileImage, FileText, Folder, File, type LucideIcon } from 'lucide-react'
-import type { FileInfo } from '../../electron/shared/types'
+import type { FileInfo } from '@shared/types'
 
 export type FilterKey = 'all' | 'docs' | 'images' | 'archives'
 

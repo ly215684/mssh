@@ -10,9 +10,14 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-dist-electron
 release
 *.local
+
+# MyGo 开发缓存与构建产物
+.mygo/
+build/
+mssh
+mssh.exe
 
 # Editor directories and files
 .vscode/*

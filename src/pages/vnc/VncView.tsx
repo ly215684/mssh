@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Monitor, Keyboard, Power, Maximize2, Eye, EyeOff } from 'lucide-react'
 import RFB from '@novnc/novnc'
-import type { SessionTab } from '../../../electron/shared/types'
+import type { SessionTab } from '@shared/types'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore, SSH_RETRY_MAX_ATTEMPTS } from '../../stores/sessionStore'
 import { useT } from '../../i18n/I18nProvider'

@@ -7,7 +7,7 @@ import { message } from '../../components/ui/Message'
 import { useAppStore } from '../../stores/appStore'
 import { monaco, detectLanguage, getMonacoTheme, registerThemes } from '../../utils/monaco'
 import { BINARY_EXTS, extOf, isArchive, parentPath } from '../../utils/files'
-import type { FileInfo } from '../../../electron/shared/types'
+import type { FileInfo } from '@shared/types'
 import { EditHistoryModal } from './EditHistoryModal'
 
 interface FileEditorProps {

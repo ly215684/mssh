@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Connection } from '../../electron/shared/types'
+import type { Connection } from '@shared/types'
 
 interface UiState {
   /** 新建(null)/编辑(connection)/关闭(undefined) 连接弹窗 */

@@ -24,7 +24,7 @@ import {
   type AllConfig,
   type SyncScope,
   type ToolbarItemId,
-} from '../../../electron/shared/types'
+} from '@shared/types'
 import { TOOLBAR_META } from '../terminal/toolbarMeta'
 
 type SettingsTab = 'general' | 'terminal' | 'toolbar' | 'ssh' | 'ai' | 'sync'

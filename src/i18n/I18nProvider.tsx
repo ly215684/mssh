@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
-import type { Language } from '../../electron/shared/types'
+import type { Language } from '@shared/types'
 import { useAppStore } from '../stores/appStore'
 import zhCN, { type DictKey } from './zh-CN'
 import enUS from './en-US'

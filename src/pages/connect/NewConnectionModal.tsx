@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, Save } from 'lucide-react'
-import type { AuthType, Connection, ConnProtocol } from '../../../electron/shared/types'
+import type { AuthType, Connection, ConnProtocol } from '@shared/types'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore } from '../../stores/sessionStore'
 import { useUiStore } from '../../stores/uiStore'

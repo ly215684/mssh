@@ -1,6 +1,34 @@
 import * as monaco from 'monaco-editor'
+import editorWorker from 'monaco-editor/editor/editor.worker.js?worker'
+import jsonWorker from 'monaco-editor/language/json/json.worker.js?worker'
+import cssWorker from 'monaco-editor/language/css/css.worker.js?worker'
+import htmlWorker from 'monaco-editor/language/html/html.worker.js?worker'
+import tsWorker from 'monaco-editor/language/typescript/ts.worker.js?worker'
 
-// Monaco worker 由 vite-plugin-monaco-editor 自动配置，无需手动设置 MonacoEnvironment
+// Monaco 的 worker 交由 Vite 以独立 chunk 打包，按语言标签选择对应 worker。
+// 不再依赖 vite-plugin-monaco-editor（其在 Node 22+ 上使用已移除的 rmdirSync 递归参数，
+// 导致 dev server 启动失败）。
+;(self as unknown as { MonacoEnvironment: monaco.Environment }).MonacoEnvironment = {
+  getWorker(_moduleId: string, label: string) {
+    switch (label) {
+      case 'json':
+        return new jsonWorker()
+      case 'css':
+      case 'scss':
+      case 'less':
+        return new cssWorker()
+      case 'html':
+      case 'handlebars':
+      case 'razor':
+        return new htmlWorker()
+      case 'typescript':
+      case 'javascript':
+        return new tsWorker()
+      default:
+        return new editorWorker()
+    }
+  },
+}
 
 /** 根据文件扩展名推断 Monaco 语言 ID */
 export function detectLanguage(fileName: string): string {

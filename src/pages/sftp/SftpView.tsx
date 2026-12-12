@@ -7,7 +7,7 @@ import { errorAlert, confirm } from '../../components/ui'
 import { FilePane, type PaneHandle } from './FilePane'
 import { InstallPkgModal } from './InstallPkgModal'
 import { TransferPanel } from './TransferPanel'
-import type { SessionTab } from '../../../electron/shared/types'
+import type { SessionTab } from '@shared/types'
 
 // 订阅主进程传输事件（幂等）
 startTransferListener()

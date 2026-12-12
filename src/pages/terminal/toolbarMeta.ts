@@ -8,7 +8,7 @@ import {
   Shield,
   type LucideIcon,
 } from 'lucide-react'
-import type { ToolbarItemId } from '../../../electron/shared/types'
+import type { ToolbarItemId } from '@shared/types'
 import type { DictKey } from '../../i18n/zh-CN'
 
 /** 终端工具栏按钮元数据（工具栏与设置页共用） */

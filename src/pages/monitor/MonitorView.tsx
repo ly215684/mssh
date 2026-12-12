@@ -11,7 +11,7 @@ import {
   Search,
   Skull,
 } from 'lucide-react'
-import type { SessionTab } from '../../../electron/shared/types'
+import type { SessionTab } from '@shared/types'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore } from '../../stores/sessionStore'
 import { useT } from '../../i18n/I18nProvider'

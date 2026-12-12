@@ -12,7 +12,7 @@ import {
   Copy,
   Folder,
 } from 'lucide-react'
-import type { ConnGroup } from '../../electron/shared/types'
+import type { ConnGroup } from '@shared/types'
 import { useAppStore } from '../stores/appStore'
 import { useConnStore } from '../stores/connStore'
 import { useSessionStore } from '../stores/sessionStore'

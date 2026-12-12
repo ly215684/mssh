@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SessionTab, SshSessionInfo } from '../../electron/shared/types'
+import type { SessionTab, SshSessionInfo } from '@shared/types'
 import { useConnStore } from './connStore'
 import { useAppStore } from './appStore'
 import { errorAlert, message } from '../components/ui'

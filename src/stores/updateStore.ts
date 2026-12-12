@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { UpdateEvent } from '../../electron/shared/types'
+import type { UpdateEvent } from '@shared/types'
 
 export type UpdatePhase =
   | 'idle' // 未检查

@@ -1,0 +1,15 @@
+# Changelog
+
+本文件记录各版本的变更；发版时由 `scripts/release.mjs` 自动写入。
+
+## [1.0.0] - 2026-12-12
+
+### 重构
+- 主进程由 Electron 30 迁移到 Go 1.27 + MyGo，移除 Node/Electron 运行时，改用系统 WebView 渲染
+- SSH / Telnet / VNC、SFTP 双栏与传输队列（断点续传 / 限速 / 冲突询问 / 打包传输）、远程编辑与历史版本、Docker / Cron / 监控 / 系统管理、AI 对话与代理模式（内置 MCP 与交互式会话）、配置同步（本地文件 / WebDAV）全功能对齐 0.0.50
+- 保留 `window.api` 门面与 `~/.ssh-hub/` 数据目录，旧 `enc:` 凭据尽力解密并重写为新格式
+- 发布链路切换为 `mygo build` + 签名增量更新
+
+### 注意
+- 更新通道与 Electron 版不兼容：从 0.0.50 升级需手动安装一次 1.0.0，之后可自动更新
+- `x/crypto/ssh` 不支持 zlib 压缩，设置中的「压缩传输」暂不生效

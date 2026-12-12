@@ -20,7 +20,7 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react'
-import type { FileInfo, SessionTab } from '../../../electron/shared/types'
+import type { FileInfo, SessionTab } from '@shared/types'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore } from '../../stores/sessionStore'
 import { useAppStore } from '../../stores/appStore'

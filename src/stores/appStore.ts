@@ -9,8 +9,8 @@ import type {
   ThemeMode,
   ToolbarSettings,
   WebDavSettings,
-} from '../../electron/shared/types'
-import { DEFAULT_SETTINGS } from '../../electron/shared/types'
+} from '@shared/types'
+import { DEFAULT_SETTINGS } from '@shared/types'
 
 interface AppState {
   settings: AppSettings

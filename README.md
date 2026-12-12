@@ -1,6 +1,6 @@
 # mssh
 
-基于 Electron + React + TypeScript 的多协议远程连接客户端，支持 SSH / Telnet / VNC、SFTP 双栏文件管理、远程编辑、Docker / 定时任务管理、AI 运维助手（对话 / 代理双模式，内置 MCP 服务）、资源监控面板、系统管理（systemd / 软件包 / 防火墙）、配置同步（本地备份 / WebDAV 云同步）与自动更新。
+基于 Go + MyGo + React + TypeScript 的多协议远程连接客户端，支持 SSH / Telnet / VNC、SFTP 双栏文件管理、远程编辑、Docker / 定时任务管理、AI 运维助手（对话 / 代理双模式，内置 MCP 服务）、资源监控面板、系统管理（systemd / 软件包 / 防火墙）、配置同步（本地备份 / WebDAV 云同步）与自动更新。
 
 ## ✨ 功能特性
 
@@ -72,7 +72,7 @@
 - **多会话管理**：新建 / 切换 / 删除，历史记录本地持久化，自动携带最近 40 条上下文 + 自定义系统提示词
 - **Markdown 渲染**：标题、列表、表格等基础语法，**代码块（命令）一键复制**，整条回复也可复制
 - **设置页测试连接**：保存前即可验证 Key / 接口 / 模型是否可用，针对超时、代理、域名解析等网络问题给出中文排查提示
-- API Key 经系统 `safeStorage` 加密存储；请求由主进程代理（Chromium 网络栈，自动遵循系统代理，无 CORS 问题）
+- API Key 经系统凭据库（Windows 凭据管理器 / macOS 钥匙串 / Linux libsecret）加密的主密钥保护后落盘；请求由 Go 主进程发出（自动遵循系统代理，无 CORS 问题）
 - 空会话内置运维场景快捷提问（查磁盘、找大文件、看端口、看 CPU 进程）
 
 ### 连接管理
@@ -80,7 +80,7 @@
 - Telnet 可留空用户名/密码在终端交互登录，VNC 仅需主机与端口（可选密码）
 - SSH 连接可按需开启 **X11 转发**
 - 连接列表分组（拖拽创建分组）
-- 密码 / 私钥 / 私钥口令通过 `safeStorage` 加密存储；选择私钥文件后直接加密保存文件内容（不再依赖本地路径），旧版仅存路径的连接在编辑时自动读取并迁移
+- 密码 / 私钥 / 私钥口令经系统凭据库保护的主密钥加密存储；选择私钥文件后直接加密保存文件内容（不再依赖本地路径），旧版仅存路径的连接在编辑时自动读取并迁移
 - 右键菜单：连接 / 编辑 / 创建副本 / 删除
 - 快速连接弹窗
 
@@ -114,7 +114,7 @@
 - **SSH**：keepalive 间隔、连接超时、压缩传输、传输并发数、传输限速、X11 显示地址
 - **AI 助手**：模式（对话 / 代理）、服务商预设、API Key、接口地址、模型名、系统提示词、测试连接
 - **配置同步**：同步范围、同步口令、本地导出 / 导入、WebDAV 参数与测试 / 上传 / 下载
-- 设置通过主进程 `safeStorage` 持久化（含 API Key / 同步口令 / WebDAV 密码加密）
+- 设置持久化在 `~/.ssh-hub/config.json`，API Key / 同步口令 / WebDAV 密码等敏感字段由系统凭据库保护的主密钥加密
 
 ### 会话恢复
 - 启动时自动恢复上次的连接标签（终端 / SFTP / Docker / Cron / VNC / 监控 / 系统管理），可在设置中开关
@@ -122,7 +122,7 @@
 ### 其它
 - **多主题**：深色 / 浅色，CSS 变量 + Tailwind v4
 - **多语言**：中文 / 英文
-- **自动更新**：基于 electron-updater，差量更新（blockmap）
+- **自动更新**：基于 MyGo 签名更新，按平台提供增量更新
 - **全局组件库**：Modal / Input / Button / Table / Message / Confirm / ContextMenu / Tooltip
 
 ## ⌨️ 快捷键
@@ -143,18 +143,18 @@
 
 | 层级 | 技术 |
 |---|---|
-| 桌面框架 | Electron 30 |
+| 桌面框架 | Go 1.27 + MyGo（系统 WebView） |
 | 前端 | React 18 + TypeScript |
 | 样式 | Tailwind CSS v4（CSS 变量主题） |
 | 状态管理 | Zustand |
 | 终端 | xterm.js + addon-fit / addon-web-links |
-| SSH/SFTP | ssh2 |
+| SSH/SFTP | golang.org/x/crypto/ssh + github.com/pkg/sftp |
 | Telnet | 自研 Telnet 服务（IAC 协商 / 自动登录） |
-| VNC | noVNC + ws（主进程 WebSocket → TCP 桥） |
+| VNC | noVNC + github.com/coder/websocket（主进程 WebSocket → TCP 桥） |
 | 编辑器 | Monaco Editor |
-| 构建 | Vite 5 + vite-plugin-electron |
-| 打包 | electron-builder |
-| 自动更新 | electron-updater |
+| 构建 | Vite 5 + mygo-cli |
+| 打包 | mygo build（NSIS / dmg / AppImage / deb / rpm / tar.gz） |
+| 自动更新 | MyGo 签名更新（增量更新） |
 | 配置同步 | 本地 `.mssh` 文件 / WebDAV（PBKDF2-SHA256 + AES-256-GCM） |
 | CI | GitHub Actions（Windows / Linux / macOS） |
 
@@ -164,14 +164,17 @@
 # 安装依赖
 pnpm install
 
-# 启动开发模式
+# 启动开发模式（Go 主进程 + Vite 热更新）
 pnpm dev
+
+# 重新生成渲染进程绑定（修改 internal/api 或 internal/events 后）
+pnpm generate
 ```
 
 ## 📦 构建
 
 ```bash
-# 本地打包（生成当前平台安装包）
+# 本地打包（生成当前平台安装包，输出到 release/）
 pnpm build
 ```
 
@@ -187,40 +190,41 @@ pnpm release major
 pnpm release 1.2.3
 ```
 
-脚本会自动：校验 git 工作区 → 更新 `package.json` 版本 → 提交 → 打 annotated tag → 推送分支与 tag → 触发 GitHub Actions 三平台打包并上传到 Releases，同时自动生成发布日志附加到 Release。
+脚本会自动：校验 git 工作区 → 更新 `package.json` 版本 → 在 `CHANGELOG.md` 写入该版本段落 → 提交 → 打 annotated tag → 推送分支与 tag → 触发 GitHub Actions 三平台签名构建并上传到草稿 Release（更新说明取自 `CHANGELOG.md` 对应版本段）。
+
+> 发版前需在仓库 Secrets 中配置 `MYGO_UPDATER_PRIVATE_KEY`（`mygo keygen` 生成的私钥内容），否则签名构建会直接失败。
 
 ## 📁 项目结构
 
 ```
 mssh/
-├── electron/                  # 主进程
-│   ├── ipc/                   # IPC handler（连接/SFTP/本地文件/设置/更新/AI/同步）
-│   ├── services/              # sshService / telnetService / vncService / sftpService / localFs / configStore / aiService / mcpService / syncService / autoUpdate
-│   ├── shims/                 # ws 原生可选依赖的 CJS 桩（bufferutil / utf-8-validate）
-│   ├── shared/api.ts          # 渲染进程可调用的 API 类型声明
-│   ├── preload.ts             # 上下文桥接
-│   └── main.ts                # 应用入口
+├── main.go                    # 应用入口：绑定服务、创建窗口、退出清理
+├── internal/
+│   ├── api/                   # 绑定到渲染层的服务（App / Config / Ssh / Sftp / Ai / Sync / Update）
+│   ├── session/               # SSH / Telnet / VNC / 交互式会话 / VT 屏幕模拟
+│   ├── sftp/                  # SFTP 操作、传输队列、打包传输
+│   ├── ai/                    # AI 对话、代理模式、MCP 工具、系统代理
+│   ├── sync/                  # 配置同步加密信封与 WebDAV
+│   ├── store/                 # config.json / layout.json / 凭据加解密 / 同步合并
+│   ├── model/                 # 共享数据结构与默认设置
+│   ├── events/                # 主进程 → 渲染进程事件
+│   ├── localfs/               # 本地文件、盘符、解压
+│   ├── edithistory/           # 远程编辑历史版本
+│   └── netproxy/              # 系统代理解析（Windows 注册表 / macOS scutil / 环境变量）
 ├── src/                       # 渲染进程
+│   ├── shared/                # 渲染层共享类型与 window.api 契约
+│   ├── lib/mygo.ts            # mygo generate 产物（绑定客户端）
+│   ├── lib/apiBridge.ts       # RendererApi 的 MyGo 实现（唯一平台桥）
 │   ├── components/ui/         # 通用组件库
 │   ├── i18n/                  # 国际化（zh-CN / en-US）
 │   ├── layouts/               # 主布局 / 侧栏 / 标签栏 / 状态栏 / 标题栏
-│   ├── pages/
-│   │   ├── connect/           # 新建连接 / 快速连接
-│   │   ├── terminal/          # 终端视图（SSH / Telnet，工具栏按钮元数据 toolbarMeta）
-│   │   ├── vnc/               # VNC 远程桌面视图（noVNC）
-│   │   ├── sftp/              # SFTP 双栏 / 文件面板 / 编辑器 / 传输队列
-│   │   ├── docker/            # Docker 管理面板（容器 / 镜像 / 日志 / Compose）
-│   │   ├── cron/              # 定时任务管理面板（crontab 增删改 / 脚本选择）
-│   │   ├── monitor/           # 资源监控面板（指标曲线 / 磁盘 / 进程管理）
-│   │   ├── system/            # 系统管理面板（systemd / 软件包 / 防火墙）
-│   │   ├── ai/                # AI 助手悬浮面板（双模式 / 工具审批卡片 / 流式对话 / Markdown 渲染）
-│   │   └── settings/          # 设置弹窗（通用 / 终端 / 工具栏 / SSH / AI / 配置同步）
+│   ├── pages/                 # connect / terminal / vnc / sftp / docker / cron / monitor / system / ai / settings
 │   ├── stores/                # Zustand 状态
-│   ├── styles/                # tokens.css（设计令牌）/ base.css
-│   └── utils/                 # 文件工具 / 终端主题
+│   └── styles/                # tokens.css（设计令牌）/ base.css
+├── resources/icon.png         # 应用图标
 ├── scripts/release.mjs        # 发版脚本
 ├── .github/workflows/         # CI 工作流
-└── electron-builder.json5     # 打包配置
+└── mygo.config.ts             # 应用元信息、更新公钥与构建配置
 ```
 
 ## ⚠️ 已知限制
@@ -239,3 +243,6 @@ mssh/
 - 配置同步依赖 WebDAV 服务支持 `PROPFIND` / `PUT` / `MKCOL`（坚果云等标准 WebDAV 可用）；「全部配置」导入会用备份中的设置覆盖本机同节设置（本机同步口令与 WebDAV 账号除外）
 - 同步备份内的连接密码、私钥等敏感字段以明文封装在加密包里，请使用足够强的同步口令并妥善保管备份文件
 - 自动更新仅在打包版本中生效，`pnpm dev` 下会跳过
+- **从 Electron 版本升级**：1.0.0 起改用 MyGo 签名更新，与旧版 electron-updater 通道不兼容，老用户需手动安装一次 1.0.0，之后可自动更新
+- **SSH 压缩**：`x/crypto/ssh` 仅支持 `compression none`，设置中的「压缩传输」暂不生效（其余 SSH 功能不受影响）
+- **Linux 自动更新**：需安装在可写目录（如 AppImage 解包后的应用目录）；系统包管理器安装的版本请用包管理器升级

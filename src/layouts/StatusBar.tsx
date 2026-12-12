@@ -5,7 +5,7 @@ import { useT } from '../i18n/I18nProvider'
 import { Tooltip } from '../components/ui'
 import { useCheckUpdate } from '../components/UpdateDialog'
 import { Cpu, HardDrive, MemoryStick, RefreshCw } from 'lucide-react'
-import type { SysStats } from '../../electron/shared/types'
+import type { SysStats } from '@shared/types'
 
 /** 格式化百分比为带颜色的状态条文字 */
 function Stat({

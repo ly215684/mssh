@@ -1,4 +1,6 @@
-import type { RendererApi } from '../../electron/shared/api'
+/// <reference types="vite/client" />
+
+import type { RendererApi } from '@shared/api'
 
 declare global {
   /** 由 vite.config define 注入的应用版本号 */

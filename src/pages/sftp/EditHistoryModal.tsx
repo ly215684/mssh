@@ -5,7 +5,7 @@ import { useT } from '../../i18n/I18nProvider'
 import { getGlobalT } from '../../i18n/I18nProvider'
 import { useAppStore } from '../../stores/appStore'
 import { monaco, detectLanguage, getMonacoTheme } from '../../utils/monaco'
-import type { EditHistoryEntry } from '../../../electron/shared/types'
+import type { EditHistoryEntry } from '@shared/types'
 
 interface EditHistoryModalProps {
   open: boolean

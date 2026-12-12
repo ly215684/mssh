@@ -40,7 +40,7 @@ import type {
   AiApprovalMode,
   AiMode,
   AiToolCall,
-} from '../../../electron/shared/types'
+} from '@shared/types'
 import { Markdown } from './Markdown'
 import type { MenuItem } from '../../components/ui'
 import { Button, Dropdown, Spinner, Tooltip, confirm, message } from '../../components/ui'

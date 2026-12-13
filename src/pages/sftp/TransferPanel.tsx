@@ -124,7 +124,7 @@ export function TransferPanel() {
         )}
         <div className={activeCount > 0 ? 'shrink-0' : 'flex-1'} />
         {activeCount > 0 && (
-          <span className="text-dim mono shrink-0">{overallPct}%</span>
+          <span className="text-dim font-mono shrink-0">{overallPct}%</span>
         )}
         {finishedCount > 0 && (
           <Tooltip label={t('sftp.clearFinished')}>

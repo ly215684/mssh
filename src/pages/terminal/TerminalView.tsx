@@ -108,7 +108,7 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
     <div className="flex flex-col h-full bg-bg">
       {/* 工具行 */}
       <div className="flex items-center gap-2 h-9 px-3 border-b border-bd shrink-0">
-        <span className="text-xs text-dim mono">
+        <span className="text-xs text-dim font-mono">
           {conn.username && (
             <>
               <span className="text-accent">{conn.username}@</span>

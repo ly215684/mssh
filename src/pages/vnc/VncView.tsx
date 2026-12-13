@@ -77,7 +77,7 @@ export function VncView({ tab }: { tab: SessionTab }) {
       {/* 工具行 */}
       <div className="flex items-center gap-2 h-9 px-3 border-b border-bd shrink-0">
         <Monitor size={14} className="text-dim shrink-0" />
-        <span className="text-xs text-dim mono">
+        <span className="text-xs text-dim font-mono">
           <span className="text-accent">{conn.host}</span>:{conn.port}
         </span>
         {desktopName && (

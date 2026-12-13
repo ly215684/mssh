@@ -717,7 +717,7 @@ export const FilePane = forwardRef<PaneHandle, FilePaneProps>(function FilePane(
           }}
           onBlur={() => setInput(dirRef.current)}
           placeholder={t('sftp.pathPh')}
-          className="flex-1 h-7 bg-input border border-bd rounded-md px-2.5 text-xs text-fg placeholder:text-faint mono outline-none focus:border-accent hover:border-bd-strong transition-colors min-w-0"
+          className="flex-1 h-7 bg-input border border-bd rounded-md px-2.5 text-xs text-fg placeholder:text-faint font-mono outline-none focus:border-accent hover:border-bd-strong transition-colors min-w-0"
         />
       </div>
 

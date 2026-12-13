@@ -18,7 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   if (prefix || suffix) {
     return (
       <div
-        className={`flex items-center bg-input border border-bd rounded-md focus-within:border-accent hover:border-bd-strong transition-colors ${className}`}
+        className={`flex items-center bg-input border border-bd rounded-md focus-within:border-accent not-focus-within:hover:border-bd-strong transition-colors ${className}`}
       >
         {prefix && <span className="pl-3 text-dim shrink-0">{prefix}</span>}
         <input ref={ref} className="flex-1 bg-transparent px-2.5 h-8.5 text-[13px] text-fg placeholder:text-faint outline-none min-w-0" {...rest} />
@@ -35,7 +35,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputProps, 'pref
     const [visible, setVisible] = useState(false)
     return (
       <div
-        className={`flex items-center bg-input border border-bd rounded-md focus-within:border-accent hover:border-bd-strong transition-colors ${className}`}
+        className={`flex items-center bg-input border border-bd rounded-md focus-within:border-accent not-focus-within:hover:border-bd-strong transition-colors ${className}`}
       >
         <input
           ref={ref}

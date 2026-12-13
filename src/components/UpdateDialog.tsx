@@ -103,10 +103,10 @@ export function UpdateDialog() {
             <RefreshCw size={14} className="text-accent animate-spin" />
             <span className="text-[13px] text-fg">{t('update.downloading')}</span>
             <div className="flex-1" />
-            <span className="text-xs text-dim mono">{Math.round(percent)}%</span>
+            <span className="text-xs text-dim font-mono">{Math.round(percent)}%</span>
           </div>
           <Progress value={percent} />
-          <div className="mt-1.5 text-right text-[11px] text-faint mono">
+          <div className="mt-1.5 text-right text-[11px] text-faint font-mono">
             {formatSpeed(bytesPerSecond)}
           </div>
         </div>

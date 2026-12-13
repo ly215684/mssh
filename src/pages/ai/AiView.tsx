@@ -592,7 +592,7 @@ function ToolCard({
         <span className="text-[12px] font-medium text-fg shrink-0">
           {meta ? t(meta.label) : t('ai.toolUnknown')}
         </span>
-        <span className="text-[10px] text-faint mono truncate">{call.name}</span>
+        <span className="text-[10px] text-faint font-mono truncate">{call.name}</span>
         <div className="flex-1" />
         <ToolStatus call={call} />
       </div>
@@ -612,7 +612,7 @@ function ToolCard({
         {sessionId && (
           <div className="text-[11.5px] text-dim break-all selectable">
             <span className="text-faint">{t('ai.toolSession')}: </span>
-            <span className="mono text-fg">{sessionId}</span>
+            <span className="font-mono text-fg">{sessionId}</span>
           </div>
         )}
 
@@ -631,7 +631,7 @@ function ToolCard({
             {keys.map(k => (
               <span
                 key={k}
-                className="mono rounded border border-bd bg-input px-1.5 py-0.5 text-fg"
+                className="font-mono rounded border border-bd bg-input px-1.5 py-0.5 text-fg"
               >
                 {k}
               </span>
@@ -644,7 +644,7 @@ function ToolCard({
             {mode && (
               <>
                 <span className="text-faint">{t('ai.toolMode')}: </span>
-                <span className="mono text-fg">{mode}</span>
+                <span className="font-mono text-fg">{mode}</span>
               </>
             )}
             {waitMs !== null && <span className="ml-2 text-faint">waitMs: {waitMs}</span>}
@@ -654,7 +654,7 @@ function ToolCard({
         {(path || hasPathTool) && (
           <div className="text-[11.5px] text-dim break-all selectable">
             <span className="text-faint">{t('ai.toolPath')}: </span>
-            <span className="mono text-fg">{path || '.'}</span>
+            <span className="font-mono text-fg">{path || '.'}</span>
           </div>
         )}
 

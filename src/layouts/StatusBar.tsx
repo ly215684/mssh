@@ -25,7 +25,7 @@ function Stat({
     <Tooltip label={`${label}：${value}%\n${detail}`}>
       <span className="flex items-center gap-1">
         {icon}
-        <span className={`mono ${color}`}>{value}%</span>
+        <span className={`font-mono ${color}`}>{value}%</span>
       </span>
     </Tooltip>
   )
@@ -88,9 +88,9 @@ export function StatusBar() {
                 : t('status.protocol')}
           </span>
           {(conn.protocol ?? 'ssh') === 'ssh' && (
-            <span className="mono">{connSession?.info?.cipher || '—'}</span>
+            <span className="font-mono">{connSession?.info?.cipher || '—'}</span>
           )}
-          <span className="mono">
+          <span className="font-mono">
             {conn.host}:{conn.port}
           </span>
           <span>{t('status.encoding')}</span>
@@ -148,7 +148,7 @@ export function StatusBar() {
       <Tooltip label={t('update.check')}>
         <button
           onClick={checkUpdate}
-          className="flex items-center gap-1 text-dim hover:text-fg transition-colors mono"
+          className="flex items-center gap-1 text-dim hover:text-fg transition-colors font-mono"
         >
           <RefreshCw size={11} />
           v{__APP_VERSION__}

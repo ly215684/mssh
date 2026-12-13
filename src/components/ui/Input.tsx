@@ -8,7 +8,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 const baseCls =
   'w-full h-8.5 bg-input border border-bd rounded-md px-3 text-[13px] text-fg placeholder:text-faint ' +
-  'transition-colors focus:border-accent hover:border-bd-strong disabled:opacity-50'
+  'outline-none transition-colors focus:border-accent hover:border-bd-strong disabled:opacity-50'
 
 /** 全局输入框 */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(

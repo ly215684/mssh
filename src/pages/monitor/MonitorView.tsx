@@ -137,7 +137,13 @@ function Sparkline({
     .join(' ')
   return (
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-10 w-full">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      <polyline
+        points={pts}
+        fill="none"
+        style={{ stroke: color }}
+        strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   )
 }
@@ -456,7 +462,7 @@ export function MonitorView({ tab }: { tab: SessionTab }) {
                 title={t('monitor.cpu')}
                 extra={<span className="text-fg tabular-nums">{snap.cpu.toFixed(1)}%</span>}
               >
-                <Sparkline values={cpuHistory} max={100} color="var(--color-accent)" />
+                <Sparkline values={cpuHistory} max={100} color="var(--accent)" />
               </Card>
               <Card
                 icon={<MemoryStick size={14} />}
@@ -467,7 +473,7 @@ export function MonitorView({ tab }: { tab: SessionTab }) {
                   </span>
                 }
               >
-                <Sparkline values={memHistory} max={100} color="var(--color-warning)" />
+                <Sparkline values={memHistory} max={100} color="var(--warning)" />
               </Card>
               <Card
                 icon={<HardDrive size={14} />}
@@ -497,7 +503,7 @@ export function MonitorView({ tab }: { tab: SessionTab }) {
                   </span>
                 }
               >
-                <Sparkline values={[...rxHistory, ...txHistory]} max={netMax} color="var(--color-info)" />
+                <Sparkline values={[...rxHistory, ...txHistory]} max={netMax} color="var(--info)" />
               </Card>
             </div>
 

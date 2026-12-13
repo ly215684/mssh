@@ -20,3 +20,9 @@
 
 **完整变更**: git@ly_github:ly215684/mssh/compare/v0.0.51...v0.0.52
 
+## [0.0.53] - 2026-12-13
+
+- style: 将 mono 替换为 font-mono 并优化输入框交互样式 (db88b55)
+
+**完整变更**: git@ly_github:ly215684/mssh/compare/v0.0.52...v0.0.53
+

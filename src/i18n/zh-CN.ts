@@ -24,11 +24,20 @@ export default {
   'sidebar.add': '新建',
   'sidebar.newConnection': '新建连接',
   'sidebar.newGroup': '新建分组',
-  'sidebar.darkMode': '暗色模式',
-  'sidebar.lightMode': '亮色模式',
   'sidebar.settings': '设置',
   'sidebar.noResults': '无匹配结果',
   'sidebar.ungrouped': '未分组',
+
+  // 主题名称
+  'theme.dark': '暗夜绿',
+  'theme.deepsea': '深海蓝',
+  'theme.plum': '夜紫',
+  'theme.onyx': '曜石灰',
+  'theme.celadon': '青瓷',
+  'theme.mist': '海雾蓝',
+  'theme.violet': '石墨紫',
+  'theme.paper': '暖纸',
+  'theme.moonstone': '月白',
 
   // 右键菜单
   'ctx.openTerminal': '打开终端',
@@ -444,6 +453,10 @@ export default {
   // 设置
   'settings.title': '设置',
   'settings.general': '通用',
+  'settings.appearance': '主题',
+  'settings.themeDesc': '选择界面配色，切换后立即生效并自动保存',
+  'settings.themeDarkGroup': '深色主题',
+  'settings.themeLightGroup': '亮色主题',
   'settings.terminal': '终端',
   'settings.ssh': 'SSH',
   'settings.language': '界面语言',

@@ -7,6 +7,7 @@ import { QuickConnectModal } from './pages/connect/QuickConnectModal'
 import { SettingsModal } from './pages/settings/SettingsModal'
 import { UpdateDialog } from './components/UpdateDialog'
 import { useAppStore } from './stores/appStore'
+import { normalizeTheme } from './theme/themes'
 import { useConnStore } from './stores/connStore'
 import { useSessionStore, initSshEvents } from './stores/sessionStore'
 import { startTransferListener } from './stores/transferStore'
@@ -25,9 +26,10 @@ export default function App() {
 
     void (async () => {
       const cfg = await window.api.getConfig()
-      // 主题需在首次渲染前应用，避免闪烁
-      document.documentElement.dataset.theme = cfg.settings.theme
-      useAppStore.getState().hydrate(cfg.settings, cfg.dataDir)
+      // 主题需在首次渲染前应用，避免闪烁（旧版 light 迁移为青瓷）
+      const theme = normalizeTheme(cfg.settings.theme)
+      document.documentElement.dataset.theme = theme
+      useAppStore.getState().hydrate({ ...cfg.settings, theme }, cfg.dataDir)
       useConnStore.getState().hydrate(cfg.connections, cfg.groups)
       startTransferListener()
       // 全局订阅 SSH 退出事件（自动重连依赖，标签卸载时也不丢事件）

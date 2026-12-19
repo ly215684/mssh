@@ -106,15 +106,12 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
 
   return (
     <div className="flex flex-col h-full bg-bg">
-      {/* 工具行 */}
-      <div className="flex items-center gap-2 h-9 px-3 border-b border-bd shrink-0">
-        <span className="text-xs text-dim font-mono">
-          {conn.username && (
-            <>
-              <span className="text-accent">{conn.username}@</span>
-            </>
-          )}
-          <span className={conn.username ? '' : 'text-accent'}>{conn.host}</span>:{conn.port}
+      {/* 工具行：底色跟随主题的终端顶栏色，文字用中性色 */}
+      <div className="flex items-center gap-2 h-9 px-3 bg-term-bar border-b border-bd shrink-0">
+        <span className="text-xs font-mono text-fg">
+          {conn.username && <>{conn.username}@</>}
+          {conn.host}
+          <span className="text-dim">:{conn.port}</span>
         </span>
         <div className="flex-1" />
         {visibleItems.map(it => {
@@ -140,8 +137,8 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
         </Tooltip>
       </div>
 
-      {/* 终端区域 */}
-      <div className="flex-1 relative min-h-0">
+      {/* 终端区域：底色与终端一致，避免内边距/列宽取整处露出灰色间隙 */}
+      <div className="flex-1 relative min-h-0 bg-term-bg">
         {status === 'connecting' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-dim">
             <Spinner size={22} />

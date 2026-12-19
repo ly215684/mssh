@@ -11,6 +11,7 @@ import type {
   WebDavSettings,
 } from '@shared/types'
 import { DEFAULT_SETTINGS } from '@shared/types'
+import { normalizeTheme } from '../theme/themes'
 
 interface AppState {
   settings: AppSettings
@@ -34,7 +35,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   loaded: false,
   dataDir: '',
 
-  hydrate: (settings, dataDir) => set({ settings, dataDir, loaded: true }),
+  hydrate: (settings, dataDir) =>
+    set({
+      settings: { ...settings, theme: normalizeTheme(settings.theme) },
+      dataDir,
+      loaded: true,
+    }),
 
   setSettings: patch => {
     const settings = { ...get().settings, ...patch }

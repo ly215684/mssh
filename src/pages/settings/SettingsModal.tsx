@@ -1,10 +1,12 @@
 import {
   Bot,
+  Check,
   CheckCircle2,
   Cloud,
   FolderOpen,
   Globe,
   GripVertical,
+  Palette,
   Server,
   SlidersHorizontal,
   SquareTerminal,
@@ -26,8 +28,9 @@ import {
   type ToolbarItemId,
 } from '@shared/types'
 import { TOOLBAR_META } from '../terminal/toolbarMeta'
+import { THEME_META, normalizeTheme, type ThemeMeta } from '../../theme/themes'
 
-type SettingsTab = 'general' | 'terminal' | 'toolbar' | 'ssh' | 'ai' | 'sync'
+type SettingsTab = 'general' | 'appearance' | 'terminal' | 'toolbar' | 'ssh' | 'ai' | 'sync'
 type SyncAction = 'export' | 'import' | 'test' | 'upload' | 'download'
 
 /** 网络类错误转本地化排查提示；http/parse 等直接展示服务端原文 */
@@ -57,7 +60,7 @@ export function SettingsModal() {
   const setOpen = useUiStore(s => s.setSettingsOpen)
   const settings = useAppStore(s => s.settings)
   const dataDir = useAppStore(s => s.dataDir)
-  const { setSettings, setLanguage, setTerminal, setToolbar, setSsh, setAi, setSync, setWebdav } =
+  const { setSettings, setLanguage, setTheme, setTerminal, setToolbar, setSsh, setAi, setSync, setWebdav } =
     useAppStore.getState()
 
   const [tab, setTab] = useState<SettingsTab>('general')
@@ -117,7 +120,7 @@ export function SettingsModal() {
 
   /** 将导入/下载得到的最新配置同步到渲染进程 store */
   function applySyncedConfig(cfg: AllConfig) {
-    document.documentElement.dataset.theme = cfg.settings.theme
+    document.documentElement.dataset.theme = normalizeTheme(cfg.settings.theme)
     useAppStore.getState().hydrate(cfg.settings, cfg.dataDir)
     useConnStore.getState().hydrate(cfg.connections, cfg.groups)
   }
@@ -244,6 +247,7 @@ export function SettingsModal() {
             onChange={setTab}
             items={[
               { key: 'general', label: t('settings.general'), icon: <Globe size={15} /> },
+              { key: 'appearance', label: t('settings.appearance'), icon: <Palette size={15} /> },
               { key: 'terminal', label: t('settings.terminal'), icon: <SquareTerminal size={15} /> },
               { key: 'toolbar', label: t('settings.toolbar'), icon: <SlidersHorizontal size={15} /> },
               { key: 'ssh', label: t('settings.ssh'), icon: <Server size={15} /> },
@@ -277,6 +281,30 @@ export function SettingsModal() {
                   {t('settings.openDataDir')}
                 </Button>
               </Row>
+            </div>
+          )}
+
+          {tab === 'appearance' && (
+            <div>
+              <p className="text-xs text-faint leading-relaxed pb-3">{t('settings.themeDesc')}</p>
+              {(['dark', 'light'] as const).map(kind => (
+                <div key={kind} className="pb-4">
+                  <div className="text-[11px] text-faint mb-2">
+                    {kind === 'dark' ? t('settings.themeDarkGroup') : t('settings.themeLightGroup')}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {THEME_META.filter(m => m.kind === kind).map(meta => (
+                      <ThemeCard
+                        key={meta.id}
+                        meta={meta}
+                        name={t(meta.labelKey)}
+                        active={settings.theme === meta.id}
+                        onPick={() => setTheme(meta.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -727,6 +755,59 @@ export function SettingsModal() {
         </Button>
       </div>
     </Modal>
+  )
+}
+
+/** 设置页主题卡片：迷你界面预览 + 名称 + 选中态 */
+function ThemeCard({
+  meta,
+  name,
+  active,
+  onPick,
+}: {
+  meta: ThemeMeta
+  name: string
+  active: boolean
+  onPick: () => void
+}) {
+  return (
+    <button
+      onClick={onPick}
+      title={name}
+      className={`rounded-lg border p-1.5 text-left transition-colors ${
+        active ? 'border-accent ring-1 ring-accent' : 'border-bd hover:border-bd-strong'
+      }`}
+    >
+      <span
+        className="block h-14 rounded-md overflow-hidden relative"
+        style={{ background: meta.bg }}
+      >
+        <span
+          className="absolute inset-y-0 left-0 w-[30%]"
+          style={{ background: meta.panel, borderRight: `1px solid ${meta.bd}` }}
+        />
+        <span
+          className="absolute left-[38%] top-2 h-1.5 w-8 rounded-full"
+          style={{ background: meta.accent }}
+        />
+        <span
+          className="absolute left-[38%] top-6 h-1 w-16 rounded-full"
+          style={{ background: meta.dim, opacity: 0.55 }}
+        />
+        <span
+          className="absolute left-[38%] top-9 h-1 w-11 rounded-full"
+          style={{ background: meta.dim, opacity: 0.35 }}
+        />
+        <span
+          className="absolute right-2 bottom-2 h-2.5 w-7 rounded-sm"
+          style={{ background: meta.accent, opacity: 0.85 }}
+        />
+      </span>
+      <span className="flex items-center gap-1.5 px-0.5 pt-1.5">
+        <span className="flex-1 text-xs text-fg">{name}</span>
+        {active && <Check size={13} className="text-accent shrink-0" />}
+      </span>
+    </button>
   )
 }
 

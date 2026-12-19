@@ -1,19 +1,16 @@
 import { useMemo, useState } from 'react'
 import {
-  Moon,
   Pencil,
   Plus,
   Search,
   Settings,
   SquareTerminal,
-  Sun,
   Trash2,
   ChevronRight,
   Copy,
   Folder,
 } from 'lucide-react'
 import type { ConnGroup } from '@shared/types'
-import { useAppStore } from '../stores/appStore'
 import { useConnStore } from '../stores/connStore'
 import { useSessionStore } from '../stores/sessionStore'
 import { useUiStore } from '../stores/uiStore'
@@ -23,18 +20,15 @@ import {
   Dropdown,
   Input,
   Modal,
-  Switch,
   confirm,
   errorAlert,
   message,
   useContextMenu,
 } from '../components/ui'
 
-/** 左侧栏：logo / 搜索 / 快速连接 / 连接分组树 / 主题切换 / 设置 */
+/** 左侧栏：logo / 搜索 / 快速连接 / 连接分组树 / 设置 */
 export function Sidebar() {
   const t = useT()
-  const theme = useAppStore(s => s.settings.theme)
-  const setTheme = useAppStore(s => s.setTheme)
   const connections = useConnStore(s => s.connections)
   const groups = useConnStore(s => s.groups)
   const toggleGroup = useConnStore(s => s.toggleGroup)
@@ -271,16 +265,8 @@ export function Sidebar() {
         )}
       </div>
 
-      {/* 底部：主题切换 + 设置 */}
+      {/* 底部：设置入口（主题切换已移入设置弹窗） */}
       <div className="border-t border-bd px-2 py-2 shrink-0">
-        <div className="flex items-center gap-2.5 h-8 px-1.5 rounded-md text-[13px] text-dim">
-          {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
-          <span className="flex-1">{theme === 'dark' ? t('sidebar.darkMode') : t('sidebar.lightMode')}</span>
-          <Switch
-            checked={theme === 'dark'}
-            onChange={v => setTheme(v ? 'dark' : 'light')}
-          />
-        </div>
         <button
           onClick={() => setSettingsOpen(true)}
           className="w-full flex items-center gap-2.5 h-8 px-1.5 rounded-md text-[13px] text-dim hover:text-fg hover:bg-hover transition-colors"

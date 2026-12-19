@@ -2,64 +2,11 @@ import { useEffect, useRef } from 'react'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { Terminal } from '@xterm/xterm'
-import type { ITheme } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { useAppStore } from '../../stores/appStore'
-import type { ThemeMode } from '@shared/types'
+import { getTerminalTheme } from '../../theme/themes'
 import { Clipboard, Copy } from 'lucide-react'
 import { useCtxStore } from '../../components/ui/ContextMenu'
-
-/** 终端 ANSI 配色（与主题令牌一致的绿色系） */
-function buildTheme(mode: ThemeMode): ITheme {
-  if (mode === 'light') {
-    return {
-      background: '#ffffff',
-      foreground: '#24312a',
-      cursor: '#16a34a',
-      cursorAccent: '#ffffff',
-      selectionBackground: 'rgba(22, 163, 74, 0.25)',
-      black: '#24312a',
-      red: '#dc2626',
-      green: '#16a34a',
-      yellow: '#ca8a04',
-      blue: '#0284c7',
-      magenta: '#9333ea',
-      cyan: '#0d9488',
-      white: '#d7e0d8',
-      brightBlack: '#77857a',
-      brightRed: '#ef4444',
-      brightGreen: '#22c55e',
-      brightYellow: '#eab308',
-      brightBlue: '#38bdf8',
-      brightMagenta: '#a855f7',
-      brightCyan: '#14b8a6',
-      brightWhite: '#ffffff',
-    }
-  }
-  return {
-    background: '#0a0e0b',
-    foreground: '#c9d6ca',
-    cursor: '#22c55e',
-    cursorAccent: '#0a0e0b',
-    selectionBackground: 'rgba(34, 197, 94, 0.3)',
-    black: '#1c231c',
-    red: '#ef4444',
-    green: '#22c55e',
-    yellow: '#eab308',
-    blue: '#38bdf8',
-    magenta: '#c084fc',
-    cyan: '#2dd4bf',
-    white: '#d9e4da',
-    brightBlack: '#55645b',
-    brightRed: '#f87171',
-    brightGreen: '#4ade80',
-    brightYellow: '#facc15',
-    brightBlue: '#7dd3fc',
-    brightMagenta: '#d8b4fe',
-    brightCyan: '#5eead4',
-    brightWhite: '#f0f7f0',
-  }
-}
 
 interface TermProps {
   /** SSH 会话 id；变化时重建终端（重连场景） */
@@ -86,7 +33,7 @@ export function Term({ sessionId }: TermProps) {
       cursorStyle: ts.cursorStyle,
       cursorBlink: ts.cursorBlink,
       scrollback: ts.scrollback,
-      theme: buildTheme(theme),
+      theme: getTerminalTheme(theme),
     })
     termRef.current = term
 
@@ -192,7 +139,7 @@ export function Term({ sessionId }: TermProps) {
     term.options.cursorStyle = ts.cursorStyle
     term.options.cursorBlink = ts.cursorBlink
     term.options.scrollback = ts.scrollback
-    term.options.theme = buildTheme(theme)
+    term.options.theme = getTerminalTheme(theme)
     fitRef.current?.fit()
   }, [theme, ts])
 

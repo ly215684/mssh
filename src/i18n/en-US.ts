@@ -24,11 +24,20 @@ export default {
   'sidebar.add': 'Add',
   'sidebar.newConnection': 'New Connection',
   'sidebar.newGroup': 'New Group',
-  'sidebar.darkMode': 'Dark Mode',
-  'sidebar.lightMode': 'Light Mode',
   'sidebar.settings': 'Settings',
   'sidebar.noResults': 'No results',
   'sidebar.ungrouped': 'Ungrouped',
+
+  // Theme names
+  'theme.dark': 'Midnight Green',
+  'theme.deepsea': 'Deep Sea',
+  'theme.plum': 'Night Plum',
+  'theme.onyx': 'Onyx',
+  'theme.celadon': 'Celadon',
+  'theme.mist': 'Mist Blue',
+  'theme.violet': 'Graphite Violet',
+  'theme.paper': 'Parchment',
+  'theme.moonstone': 'Moonstone',
 
   // Context menu
   'ctx.openTerminal': 'Open Terminal',
@@ -455,6 +464,10 @@ export default {
   // Settings
   'settings.title': 'Settings',
   'settings.general': 'General',
+  'settings.appearance': 'Theme',
+  'settings.themeDesc': 'Pick a color scheme. Changes apply immediately and are saved automatically.',
+  'settings.themeDarkGroup': 'Dark theme',
+  'settings.themeLightGroup': 'Light themes',
   'settings.terminal': 'Terminal',
   'settings.ssh': 'SSH',
   'settings.language': 'Language',

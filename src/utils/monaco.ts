@@ -1,4 +1,5 @@
 import * as monaco from 'monaco-editor'
+import type { ThemeMode } from '@shared/types'
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import jsonWorker from 'monaco-editor/language/json/json.worker.js?worker'
 import cssWorker from 'monaco-editor/language/css/css.worker.js?worker'
@@ -131,31 +132,31 @@ export function registerThemes() {
     rules: [],
     colors: {
       'editor.background': '#ffffff',
-      'editor.foreground': '#1b2520',
-      'editor.lineHighlightBackground': '#f0f4ef',
-      'editorLineNumber.foreground': '#9aa79c',
-      'editorLineNumber.activeForeground': '#6b7a6e',
-      'editor.selectionBackground': 'rgba(22, 163, 74, 0.25)',
-      'editor.inactiveSelectionBackground': 'rgba(22, 163, 74, 0.12)',
-      'editorCursor.foreground': '#16a34a',
-      'editorWhitespace.foreground': '#c9d4c8',
-      'editorIndentGuide.background': '#e3e9e2',
-      'editorIndentGuide.activeBackground': '#c9d4c8',
+      'editor.foreground': '#1f2328',
+      'editor.lineHighlightBackground': '#f3f5f6',
+      'editorLineNumber.foreground': '#9aa2ab',
+      'editorLineNumber.activeForeground': '#5f6b76',
+      'editor.selectionBackground': 'rgba(100, 116, 139, 0.22)',
+      'editor.inactiveSelectionBackground': 'rgba(100, 116, 139, 0.12)',
+      'editorCursor.foreground': '#475569',
+      'editorWhitespace.foreground': '#d6dbdd',
+      'editorIndentGuide.background': '#e8ebec',
+      'editorIndentGuide.activeBackground': '#d6dbdd',
       'editorWidget.background': '#ffffff',
-      'editorWidget.border': '#e3e9e2',
+      'editorWidget.border': '#e6e8e8',
       'editorSuggestWidget.background': '#ffffff',
-      'editorSuggestWidget.border': '#e3e9e2',
-      'editorSuggestWidget.selectedBackground': '#e2efe4',
-      'input.background': '#fbfcfa',
-      'input.border': '#e3e9e2',
-      'scrollbarSlider.background': 'rgba(22, 163, 74, 0.2)',
-      'scrollbarSlider.hoverBackground': 'rgba(22, 163, 74, 0.35)',
-      'scrollbarSlider.activeBackground': 'rgba(22, 163, 74, 0.5)',
+      'editorSuggestWidget.border': '#e6e8e8',
+      'editorSuggestWidget.selectedBackground': '#eef1f2',
+      'input.background': '#ffffff',
+      'input.border': '#e6e8e8',
+      'scrollbarSlider.background': 'rgba(100, 116, 139, 0.2)',
+      'scrollbarSlider.hoverBackground': 'rgba(100, 116, 139, 0.35)',
+      'scrollbarSlider.activeBackground': 'rgba(100, 116, 139, 0.5)',
     },
   })
 }
 
-export function getMonacoTheme(theme: 'dark' | 'light'): string {
+export function getMonacoTheme(theme: ThemeMode): string {
   return theme === 'dark' ? 'mssh-dark' : 'mssh-light'
 }
 

@@ -73,7 +73,15 @@ export interface SshSettings {
 }
 
 export type Language = 'zh-CN' | 'en-US'
-export type ThemeMode = 'dark' | 'light'
+
+/** 亮色主题（同一套令牌结构，仅配色不同，见 styles/tokens.css） */
+export type LightThemeId = 'celadon' | 'mist' | 'violet' | 'paper' | 'moonstone'
+
+/** 暗色主题 */
+export type DarkThemeId = 'dark' | 'deepsea' | 'plum' | 'onyx'
+
+/** 主题：暗色 + 亮色变体 */
+export type ThemeMode = DarkThemeId | LightThemeId
 
 /** AI 服务商预设（均提供 OpenAI Chat Completions 兼容接口） */
 export type AiProviderId =

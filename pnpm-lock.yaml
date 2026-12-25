@@ -18,8 +18,8 @@ importers:
         specifier: ^0.56.0
         version: 0.56.0
       mygo-runtime:
-        specifier: 1.0.0-beta.11
-        version: 1.0.0-beta.11
+        specifier: 1.0.0-beta.14
+        version: 1.0.0-beta.14
       react:
         specifier: ^18.2.0
         version: 18.2.0
@@ -70,8 +70,8 @@ importers:
         specifier: ^0.4.5
         version: 0.4.26(eslint@8.57.0(supports-color@7.1.0))
       mygo-cli:
-        specifier: 1.0.0-beta.9
-        version: 1.0.0-beta.9
+        specifier: 1.0.0-beta.14
+        version: 1.0.0-beta.14
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3
@@ -167,33 +167,33 @@ packages:
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@egoist/mygo-cli-darwin-arm64@1.0.0-beta.9':
-    resolution: {integrity: sha512-efECWRSlhdibhr/6xiIFGNZcKWvbOShAWU7BzyP82D76A1qKaHHHayr+EjcbZa5K0IM+187+IborZyWHe2ROzg==}
+  '@egoist/mygo-cli-darwin-arm64@1.0.0-beta.14':
+    resolution: {integrity: sha512-+FNQHPjHVjBf8QWhO8HlmKFS1OL/UG3E3Bx/cWssAqzXtmXI7T/uK77+Xpn0W6w1QCM3daaq+isTLY8B+m/ckA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@egoist/mygo-cli-darwin-x64@1.0.0-beta.9':
-    resolution: {integrity: sha512-eCMUqgHORQ7eq7OpzAHc0rezmE7dAGCO2zrQyo1Owfy4zBD/YdKDvpVcPVgBOA+5V3WP75Pf2Cu1TTYe6fMa5Q==}
+  '@egoist/mygo-cli-darwin-x64@1.0.0-beta.14':
+    resolution: {integrity: sha512-a4tKPiIXjftaHl+Hb0qtU7o/Hzm7xlE5GuQIJGnBTw31xU8AM/RDehAnhUz+IO76CoR5Utin4wc9Cg9vPpz5sQ==}
     cpu: [x64]
     os: [darwin]
 
-  '@egoist/mygo-cli-linux-arm64@1.0.0-beta.9':
-    resolution: {integrity: sha512-yKUAN0juNNhrD7V/1aYTeMupMMRFO1h9q8CfgpVXSdsag5oWXxrJBdk5mhnm11dEvWVfIgI2HWd5ApoTIcOJtw==}
+  '@egoist/mygo-cli-linux-arm64@1.0.0-beta.14':
+    resolution: {integrity: sha512-P5C9Gt9sSR51xQbyZ4/xbqKAGbeA16dyRvZxenumnYuj+nx8Lhl1Toco4PU603A2W4TF8GgmEXVM5Lq69fNtIA==}
     cpu: [arm64]
     os: [linux]
 
-  '@egoist/mygo-cli-linux-x64@1.0.0-beta.9':
-    resolution: {integrity: sha512-5xw7eL6up5B6C9otd1DAqWn2OsQdQ2Pf2WpSAlrBGObyJlqGiKCq+2vHRtUjRyvtbbLqeNL8UNbjL6biCKVa3w==}
+  '@egoist/mygo-cli-linux-x64@1.0.0-beta.14':
+    resolution: {integrity: sha512-G5XGKrE8IDfaMhqCMori4gQrsrRb54iNBjR0v+6+B9tr5021xQLFbkjSEr6tbuMYlwpIlY1uYiO8pbIijB3iBg==}
     cpu: [x64]
     os: [linux]
 
-  '@egoist/mygo-cli-win32-arm64@1.0.0-beta.9':
-    resolution: {integrity: sha512-AvrWzHopnG0z2/mH7ijj98YeSOI0lgdD4617QBtPJcowYdxx3MOd4SP+PK9IKcA5fvpF8qFKK/mD671AZN0cgg==}
+  '@egoist/mygo-cli-win32-arm64@1.0.0-beta.14':
+    resolution: {integrity: sha512-HK9gSqXKyATdbfw5iVihbywnVQaXYadJaUTDS3SuO4B545wDkb0HrcxKEBDmkD0BS02nXurVOmC17LWSeOo54A==}
     cpu: [arm64]
     os: [win32]
 
-  '@egoist/mygo-cli-win32-x64@1.0.0-beta.9':
-    resolution: {integrity: sha512-eqnzbyALqQFu54Y96qCIgeRkcGiXlON7Tmx9rmLEi6beGdCojyPZp/LlbxM59+dWkCHRrZHcweYKQy6+043c7w==}
+  '@egoist/mygo-cli-win32-x64@1.0.0-beta.14':
+    resolution: {integrity: sha512-S1wgMEPSxIzNQQ6ylUdOwCbQP74i3h4ViwxuYV2nUi+z8Iyyp8LEgH/aVSRgbRDwcYCP5PjjT/2zYGxTkEHBHw==}
     cpu: [x64]
     os: [win32]
 
@@ -1203,13 +1203,13 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  mygo-cli@1.0.0-beta.9:
-    resolution: {integrity: sha512-ADMjANG4UfrfmCnogA+eiVQ2C4yxb9rc89vLMPnhgKkCCMibfEG/9u2auf/eP/+aUKcs6DFuLT49iGgtXAh12w==}
+  mygo-cli@1.0.0-beta.14:
+    resolution: {integrity: sha512-Dg/NcTMdOLdzfHf+bM4HE1vHtjGN1tEmwdFeBUjsbV6qxG93PWG7eNy1pRc4aWg+NDJ5CU7qNlf4te+V7YCFSg==}
     engines: {node: '>=18'}
     hasBin: true
 
-  mygo-runtime@1.0.0-beta.11:
-    resolution: {integrity: sha512-GRZQf/ECDo+77DMfcJlhloH5hmIowCHoRtuAMoNmTWY7JouscGmCv5Zp5wP8oHf2ObLrXPOTcil1FwAq39Z25w==}
+  mygo-runtime@1.0.0-beta.14:
+    resolution: {integrity: sha512-xE6ptDyW1vfHAwQH422PQVDRUlgZ33HVelv2e8gVpVcghv8JmoE3096rJHln1kF46izpIpW1skmbZZS5h7mEmA==}
 
   nanoid@3.3.18:
     resolution: {integrity: sha512-DTg4MJbGMWkfi6VZFdNt2/caMbQy4Ou+Op/hJQvGEWcnVfoA1QA+xzRKAzw9jD6+GVOOeYr/mIcuDSdug6F6+w==}
@@ -1578,22 +1578,22 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@egoist/mygo-cli-darwin-arm64@1.0.0-beta.9':
+  '@egoist/mygo-cli-darwin-arm64@1.0.0-beta.14':
     optional: true
 
-  '@egoist/mygo-cli-darwin-x64@1.0.0-beta.9':
+  '@egoist/mygo-cli-darwin-x64@1.0.0-beta.14':
     optional: true
 
-  '@egoist/mygo-cli-linux-arm64@1.0.0-beta.9':
+  '@egoist/mygo-cli-linux-arm64@1.0.0-beta.14':
     optional: true
 
-  '@egoist/mygo-cli-linux-x64@1.0.0-beta.9':
+  '@egoist/mygo-cli-linux-x64@1.0.0-beta.14':
     optional: true
 
-  '@egoist/mygo-cli-win32-arm64@1.0.0-beta.9':
+  '@egoist/mygo-cli-win32-arm64@1.0.0-beta.14':
     optional: true
 
-  '@egoist/mygo-cli-win32-x64@1.0.0-beta.9':
+  '@egoist/mygo-cli-win32-x64@1.0.0-beta.14':
     optional: true
 
   '@esbuild/android-arm64@0.19.3':
@@ -2474,16 +2474,16 @@ snapshots:
 
   ms@2.1.3: {}
 
-  mygo-cli@1.0.0-beta.9:
+  mygo-cli@1.0.0-beta.14:
     optionalDependencies:
-      '@egoist/mygo-cli-darwin-arm64': 1.0.0-beta.9
-      '@egoist/mygo-cli-darwin-x64': 1.0.0-beta.9
-      '@egoist/mygo-cli-linux-arm64': 1.0.0-beta.9
-      '@egoist/mygo-cli-linux-x64': 1.0.0-beta.9
-      '@egoist/mygo-cli-win32-arm64': 1.0.0-beta.9
-      '@egoist/mygo-cli-win32-x64': 1.0.0-beta.9
+      '@egoist/mygo-cli-darwin-arm64': 1.0.0-beta.14
+      '@egoist/mygo-cli-darwin-x64': 1.0.0-beta.14
+      '@egoist/mygo-cli-linux-arm64': 1.0.0-beta.14
+      '@egoist/mygo-cli-linux-x64': 1.0.0-beta.14
+      '@egoist/mygo-cli-win32-arm64': 1.0.0-beta.14
+      '@egoist/mygo-cli-win32-x64': 1.0.0-beta.14
 
-  mygo-runtime@1.0.0-beta.11: {}
+  mygo-runtime@1.0.0-beta.14: {}
 
   nanoid@3.3.18: {}
 

@@ -32,3 +32,9 @@
 
 **完整变更**: git@ly_github:ly215684/mssh/compare/v0.0.53...v0.0.54
 
+## [0.0.55] - 2026-12-25
+
+- build: 升级 mygo 相关依赖到 beta.14 并新增 cloudflare/circl 依赖 (7122438)
+
+**完整变更**: git@ly_github:ly215684/mssh/compare/v0.0.54...v0.0.55
+

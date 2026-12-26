@@ -5,6 +5,7 @@ import type {
   Language,
   SshSettings,
   SyncSettings,
+  TerminalHighlightSettings,
   TerminalSettings,
   ThemeMode,
   ToolbarSettings,
@@ -22,6 +23,7 @@ interface AppState {
   setTheme: (t: ThemeMode) => void
   setLanguage: (l: Language) => void
   setTerminal: (patch: Partial<TerminalSettings>) => void
+  setTerminalHighlight: (patch: Partial<TerminalHighlightSettings>) => void
   setToolbar: (patch: Partial<ToolbarSettings>) => void
   setSsh: (patch: Partial<SshSettings>) => void
   setAi: (patch: Partial<AiSettings>) => void
@@ -54,6 +56,18 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setTerminal: patch => {
     const settings = { ...get().settings, terminal: { ...get().settings.terminal, ...patch } }
+    set({ settings })
+    window.api.saveSettings(settings)
+  },
+
+  setTerminalHighlight: patch => {
+    const settings = {
+      ...get().settings,
+      terminal: {
+        ...get().settings.terminal,
+        highlight: { ...get().settings.terminal.highlight, ...patch },
+      },
+    }
     set({ settings })
     window.api.saveSettings(settings)
   },

@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>mssh 布局原型 · 单页工作区（终端 + 文件传输上下分栏）</title>
+<style>
+  /* ===================== 主题令牌（取自 src/styles/tokens.css） ===================== */
+  :root {
+    --sidebar-w: 232px;
+    --titlebar-h: 36px;
+    --statusbar-h: 26px;
+    --pane-h: clamp(200px, 40vh, 420px);
+
+    --font-ui: -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    --font-mono: 'Cascadia Mono', Consolas, 'JetBrains Mono', 'Courier New', monospace;
+    --shadow-pop: 0 6px 20px rgba(0, 0, 0, .28);
+    --shadow-modal: 0 12px 40px rgba(0, 0, 0, .35);
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg:#0b0f0c; --bg-panel:#10150f; --bg-elevated:#151c15; --bg-input:#0e130e;
+    --bg-hover:#1a231b; --bg-active:#22301f; --bg-soft:#131a13; --bg-bar:#0b0f0c;
+    --bd:#243024; --bd-strong:#3a4a3a;
+    --accent:#22c55e; --accent-hover:#34d96f; --accent-contrast:#06130a;
+    --accent-dim:rgba(34,197,94,.14);
+    --fg:#d9e4da; --fg-dim:#7f8f81; --fg-faint:#556456;
+    --danger:#ef4444; --warning:#eab308; --info:#38bdf8;
+    --term-bg:#0a0e0b; --term-bar:#0b0f0c; --term-fg:#c9d6ca; --term-cursor:#22c55e;
+  }
+  :root[data-theme='deepsea'] {
+    color-scheme: dark;
+    --bg:#0a0e16; --bg-panel:#0f1420; --bg-elevated:#141b2a; --bg-input:#0c111b;
+    --bg-hover:#18202f; --bg-active:#1d2b45; --bg-soft:#121826; --bg-bar:#0a0e16;
+    --bd:#222c3f; --bd-strong:#38455c;
+    --accent:#3b82f6; --accent-hover:#60a5fa; --accent-contrast:#ffffff;
+    --accent-dim:rgba(59,130,246,.16);
+    --fg:#dbe4f0; --fg-dim:#8593ab; --fg-faint:#5b6880;
+    --danger:#ef4444; --warning:#eab308; --info:#38bdf8;
+    --term-bg:#090d14; --term-bar:#0a0e16; --term-fg:#cdd8e6; --term-cursor:#3b82f6;
+  }
+  :root[data-theme='plum'] {
+    color-scheme: dark;
+    --bg:#0c0a12; --bg-panel:#121018; --bg-elevated:#181521; --bg-input:#0e0c14;
+    --bg-hover:#1c1826; --bg-active:#241d36; --bg-soft:#14111c; --bg-bar:#0c0a12;
+    --bd:#282334; --bd-strong:#3e3652;
+    --accent:#8b5cf6; --accent-hover:#a78bfa; --accent-contrast:#ffffff;
+    --accent-dim:rgba(139,92,246,.16);
+    --fg:#e6e2f0; --fg-dim:#928ba3; --fg-faint:#655e75;
+    --danger:#f0475b; --warning:#eab308; --info:#38bdf8;
+    --term-bg:#0a0810; --term-bar:#0c0a12; --term-fg:#d8d2e4; --term-cursor:#8b5cf6;
+  }
+  :root[data-theme='celadon'] {
+    color-scheme: light;
+    --bg:#f2f6f1; --bg-panel:#fdfefc; --bg-elevated:#ffffff; --bg-input:#fbfdfa;
+    --bg-hover:#eaf1e8; --bg-active:#dcecdd; --bg-soft:#eef4ec; --bg-bar:#e0eee5;
+    --bd:#dfe8dc; --bd-strong:#c4d3c2;
+    --accent:#2f8f5b; --accent-hover:#26794c; --accent-contrast:#ffffff;
+    --accent-dim:rgba(47,143,91,.12);
+    --fg:#17221b; --fg-dim:#67766b; --fg-faint:#97a69b;
+    --danger:#c93a3a; --warning:#b57917; --info:#1f7bb0;
+    --term-bg:#fdfefc; --term-bar:#fdfefc; --term-fg:#1f2b23; --term-cursor:#2f8f5b;
+  }
+
+  /* ===================== 基础 ===================== */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--fg);
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; font-size: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input { font-family: inherit; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .ic { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ic-sm { width: 13px; height: 13px; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .mono { font-family: var(--font-mono); }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--bd-strong); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--fg-faint); background-clip: padding-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .app-dragging, .app-dragging * { user-select: none !important; cursor: row-resize !important; }
+
+  /* ===================== 标题栏 ===================== */
+  .titlebar {
+    height: var(--titlebar-h); flex: 0 0 var(--titlebar-h);
+    display: flex; align-items: center; gap: 8px; padding-left: 12px;
+    background: var(--bg-bar); border-bottom: 1px solid var(--bd); user-select: none;
+  }
+  .logo-badge { width: 22px; height: 22px; border-radius: 6px; background: var(--accent-dim); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .logo-badge .ic { width: 13px; height: 13px; }
+  .win-title { font-size: 12px; color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spacer { flex: 1; }
+  .title-actions { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
+  .chip-btn {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 6px;
+    font-size: 11px; color: var(--fg-dim); border: 1px solid var(--bd);
+  }
+  .chip-btn:hover { color: var(--fg); background: var(--bg-hover); }
+  .chip-btn.on { color: var(--accent); background: var(--accent-dim); border-color: transparent; }
+  .chip-btn .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .win-ctrls { display: flex; align-self: stretch; }
+  .win-ctrls button { width: 44px; display: flex; align-items: center; justify-content: center; color: var(--fg-dim); }
+  .win-ctrls button:hover { background: var(--bg-hover); color: var(--fg); }
+  .win-ctrls button.close:hover { background: var(--danger); color: #fff; }
+
+  /* ===================== 主体 ===================== */
+  .body { display: flex; flex: 1; min-height: 0; }
+
+  /* 侧栏 */
+  .sidebar { width: var(--sidebar-w); flex: 0 0 var(--sidebar-w); background: var(--bg-panel); border-right: 1px solid var(--bd); display: flex; flex-direction: column; }
+  .sb-logo { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; flex: none; }
+  .sb-logo .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent-dim); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .sb-logo .name { font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+  .sb-search { padding: 0 12px 8px; flex: none; }
+  .search-box { display: flex; align-items: center; background: var(--bg-input); border: 1px solid var(--bd); border-radius: 6px; height: 30px; padding-left: 10px; color: var(--fg-faint); }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search-box input { flex: 1; height: 100%; background: transparent; border: 0; outline: 0; padding: 0 8px; color: var(--fg); font-size: 12px; min-width: 0; }
+  .search-box input::placeholder { color: var(--fg-faint); }
+  .sb-quick { padding: 0 12px 12px; flex: none; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 6px; font-size: 12px; border: 1px solid var(--bd); color: var(--fg); background: var(--bg-elevated); white-space: nowrap; }
+  .btn:hover { background: var(--bg-hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-weight: 500; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.w-full { width: 100%; }
+  .btn.xs { height: 24px; padding: 0 8px; font-size: 11px; }
+  .btn.ghost { background: transparent; }
+  .sb-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .sb-sec { display: flex; align-items: center; justify-content: space-between; padding: 6px; font-size: 11px; color: var(--fg-dim); font-weight: 500; }
+  .sb-sec .add { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 4px; color: var(--fg-dim); }
+  .sb-sec .add:hover { background: var(--bg-hover); color: var(--fg); }
+  .grp { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .grp:hover { background: var(--bg-hover); }
+  .grp .chev { color: var(--fg-dim); transform: rotate(90deg); transition: transform .15s; }
+  .conn { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 24px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--fg); }
+  .conn:hover { background: var(--bg-hover); }
+  .conn.active { background: var(--bg-active); }
+  .conn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bd-strong); flex: none; }
+  .conn .dot.on { background: var(--accent); }
+  .conn .dot.pulse { background: var(--warning); animation: pulse 1s infinite; }
+  .conn .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn .host { font-size: 10px; color: var(--fg-faint); font-family: var(--font-mono); }
+  .sb-foot { border-top: 1px solid var(--bd); padding: 8px; flex: none; }
+  .sb-foot button { width: 100%; display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 6px; border-radius: 6px; font-size: 13px; color: var(--fg-dim); }
+  .sb-foot button:hover { background: var(--bg-hover); color: var(--fg); }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* ===================== 工作区（上下两栏） ===================== */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; background: var(--bg); }
+
+  /* 上栏：终端 */
+  .term-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--term-bg); }
+  .term-bar { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; background: var(--term-bar); border-bottom: 1px solid var(--bd); flex: none; }
+  .term-host { font-family: var(--font-mono); font-size: 12px; color: var(--fg); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .term-host .port { color: var(--fg-dim); }
+  .status-pill { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; color: var(--accent); background: var(--accent-dim); }
+  .status-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .status-pill.connecting { color: var(--warning); background: rgba(234, 179, 8, .12); }
+  .status-pill.connecting .dot { animation: pulse 1s infinite; }
+  .term-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .icon-btn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--fg-dim); }
+  .icon-btn:hover { background: var(--bg-hover); color: var(--fg); }
+  .icon-btn.accent:hover { color: var(--accent); }
+  .icon-btn.danger:hover { color: var(--danger); background: rgba(239,68,68,.1); }
+  .icon-btn.on { color: var(--accent); background: var(--accent-dim); }
+
+  .term-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 14px 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; color: var(--term-fg); }
+  .term-body .dim { color: var(--fg-dim); }
+  .term-body .grn { color: var(--accent); }
+  .term-body .blu { color: var(--info); }
+  .term-body .yel { color: var(--warning); }
+  .term-body .line { white-space: pre-wrap; word-break: break-word; }
+  .cursor { display: inline-block; width: 7px; height: 15px; background: var(--term-cursor); vertical-align: -2px; animation: blink 1.05s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .term-veil { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--term-bg); color: var(--fg-dim); font-size: 12px; z-index: 5; font-family: var(--font-ui); }
+  .term-veil[hidden] { display: none; }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--bd-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 分隔条 */
+  .splitter { height: 7px; flex: none; display: flex; align-items: center; justify-content: center; cursor: row-resize; background: var(--bg); border-top: 1px solid var(--bd); position: relative; z-index: 6; }
+  .splitter::after { content: ''; width: 34px; height: 3px; border-radius: 3px; background: var(--bd-strong); transition: background .15s, width .15s; }
+  .splitter:hover { background: var(--accent-dim); }
+  .splitter:hover::after { background: var(--accent); width: 52px; }
+  .splitter[hidden] { display: none; }
+
+  /* 下栏：功能面板 */
+  .tool-pane { height: var(--pane-h); flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; background: var(--bg-panel); overflow: hidden; }
+  .tool-pane.collapsed { height: 36px !important; }
+  .tool-pane.collapsed .tool-body { display: none; }
+  .tool-tabs { height: 36px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--bd); background: var(--bg-panel); }
+  .tool-tab { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 6px; font-size: 12px; color: var(--fg-dim); white-space: nowrap; }
+  .tool-tab .ic { width: 14px; height: 14px; }
+  .tool-tab:hover { color: var(--fg); background: var(--bg-hover); }
+  .tool-tab.on { color: var(--accent); background: var(--accent-dim); font-weight: 500; }
+  .tool-tab .badge { font-size: 9.5px; padding: 0 4px; border-radius: 4px; background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+  .tool-tabs .right { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .tool-body { flex: 1; min-height: 0; position: relative; }
+  .panel { position: absolute; inset: 0; display: none; flex-direction: column; min-height: 0; background: var(--bg-panel); }
+  .panel.on { display: flex; }
+
+  /* ===================== SFTP 双栏 ===================== */
+  .sftp-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+  .fcol { display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: inline-size; }
+  .fcol + .fcol { border-left: 1px solid var(--bd); }
+  .fcol-head { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; border-bottom: 1px solid var(--bd); flex: none; white-space: nowrap; overflow: hidden; }
+  .fcol-head .ttl { font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .fcol-head .badge { font-size: 10px; color: var(--fg-faint); border: 1px solid var(--bd); border-radius: 4px; padding: 0 4px; line-height: 15px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .fcol-head .r { margin-left: auto; display: flex; align-items: center; gap: 1px; flex: none; }
+  /* 面板较窄时收敛次要控件，避免换行挤压 */
+  @container (max-width: 560px) {
+    .fcol-head .badge, .filters { display: none; }
+  }
+  @container (max-width: 360px) {
+    .fcol-head .icon-btn:nth-of-type(n+4) { display: none; }
+  }
+  .fcol-head .icon-btn { width: 24px; height: 24px; }
+  .filters { display: flex; gap: 1px; margin-right: 2px; }
+  .filters button { height: 22px; padding: 0 6px; border-radius: 4px; font-size: 10.5px; color: var(--fg-dim); }
+  .filters button:hover { background: var(--bg-hover); color: var(--fg); }
+  .filters button.on { background: var(--accent-dim); color: var(--accent); }
+  .fpath { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 8px; border-bottom: 1px solid var(--bd); flex: none; }
+  .fpath input { flex: 1; height: 26px; min-width: 0; border: 1px solid var(--bd); background: var(--bg-input); border-radius: 6px; padding: 0 8px; color: var(--fg); font-family: var(--font-mono); font-size: 11.5px; outline: 0; }
+  .fpath input:focus { border-color: var(--accent); }
+  .flist { flex: 1; min-height: 0; overflow-y: auto; }
+  .frow { display: grid; grid-template-columns: minmax(0, 1fr) 74px 92px; column-gap: 12px; align-items: center; height: 26px; padding: 0 10px; font-size: 12px; color: var(--fg); cursor: default; }
+  .frow > span { white-space: nowrap; overflow: hidden; }
+  .frow:hover { background: var(--bg-hover); }
+  .frow.sel { background: var(--bg-active); }
+  .frow.head { position: sticky; top: 0; height: 24px; background: var(--bg-panel); color: var(--fg-faint); font-size: 10.5px; border-bottom: 1px solid var(--bd); z-index: 2; }
+  .frow .nm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .frow .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .sz, .frow .mt { text-align: right; color: var(--fg-dim); font-size: 11px; font-family: var(--font-mono); }
+  .frow .mt { text-align: left; }
+  .fi-dir { color: var(--info); }
+  .fi-file { color: var(--fg-dim); }
+  .fi-tar { color: var(--warning); }
+
+  /* 传输队列 */
+  .queue { flex: none; border-top: 1px solid var(--bd); position: relative; background: var(--bg); }
+  .queue-bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; font-size: 11.5px; cursor: pointer; }
+  .queue-bar:hover { background: var(--bg-hover); }
+  .queue-bar .t { color: var(--fg); }
+  .queue-bar .act { color: var(--accent); }
+  .queue-bar .idle { color: var(--fg-dim); }
+  .queue-bar .r { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .pbar { width: 130px; height: 4px; border-radius: 3px; background: var(--bd); overflow: hidden; }
+  .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .18s linear; }
+  .queue-pop { position: absolute; bottom: 100%; left: 0; right: 0; max-height: 190px; overflow-y: auto; background: var(--bg-elevated); border-top: 1px solid var(--bd); border-bottom: 1px solid var(--bd); box-shadow: var(--shadow-pop); z-index: 20; }
+  .queue-pop[hidden] { display: none; }
+  .qitem { display: grid; grid-template-columns: 16px minmax(0,1fr) 110px 100px 64px; gap: 8px; align-items: center; height: 30px; padding: 0 10px; font-size: 11.5px; }
+  .qitem:hover { background: var(--bg-hover); }
+  .qitem .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qitem .meta { color: var(--fg-dim); font-family: var(--font-mono); font-size: 10.5px; text-align: right; }
+  .qitem .st { text-align: right; font-size: 11px; }
+  .qitem .st.done { color: var(--info); }
+  .qitem .st.active { color: var(--accent); }
+
+  /* ===================== 通用面板内容 ===================== */
+  .p-head { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-bottom: 1px solid var(--bd); flex: none; }
+  .p-head .seg { display: flex; gap: 2px; }
+  .p-head .seg button { height: 24px; padding: 0 9px; border-radius: 5px; font-size: 11.5px; color: var(--fg-dim); }
+  .p-head .seg button:hover { background: var(--bg-hover); color: var(--fg); }
+  .p-head .seg button.on { background: var(--bg-active); color: var(--fg); }
+  .p-head .r { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .p-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 14px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl th { text-align: left; font-weight: 500; font-size: 10.5px; color: var(--fg-faint); padding: 4px 8px 6px; border-bottom: 1px solid var(--bd); white-space: nowrap; }
+  .tbl td { padding: 7px 8px; border-bottom: 1px solid var(--bd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tbl tr:hover td { background: var(--bg-hover); }
+  .tbl .num { font-family: var(--font-mono); color: var(--fg-dim); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 4px; font-size: 10.5px; }
+  .tag.ok { color: var(--accent); background: var(--accent-dim); }
+  .tag.off { color: var(--fg-dim); background: var(--bg-hover); }
+  .tag.warn { color: var(--warning); background: rgba(234,179,8,.12); }
+  .tag.info { color: var(--info); background: rgba(56,189,248,.12); }
+  .switch { width: 28px; height: 15px; border-radius: 999px; background: var(--bd-strong); position: relative; transition: background .15s; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(13px); }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kpi { border: 1px solid var(--bd); border-radius: 8px; padding: 10px 12px; background: var(--bg-soft); }
+  .kpi .lbl { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--fg-dim); }
+  .kpi .val { font-size: 20px; font-weight: 600; margin: 4px 0 6px; font-family: var(--font-mono); }
+  .kpi .val small { font-size: 11px; color: var(--fg-faint); font-weight: 400; margin-left: 3px; }
+  .kpi .sub { margin-top: 7px; font-size: 10.5px; color: var(--fg-faint); font-family: var(--font-mono); }
+  .meter { height: 5px; border-radius: 3px; background: var(--bd); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .meter.warn i { background: var(--warning); }
+  .chart { margin-top: 10px; border: 1px solid var(--bd); border-radius: 8px; padding: 10px 12px 4px; background: var(--bg-soft); }
+  .chart-h { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--fg-dim); margin-bottom: 4px; }
+  .chart-h .lg { display: flex; align-items: center; gap: 4px; }
+  .chart-h .lg i { width: 8px; height: 8px; border-radius: 2px; display: block; }
+  .chart svg { width: 100%; height: 96px; display: block; overflow: visible; }
+  .chart .grid line { stroke: var(--bd); stroke-width: 1; }
+
+  .sys-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--bd); border: 1px solid var(--bd); border-radius: 8px; overflow: hidden; }
+  .sys-cell { background: var(--bg-panel); padding: 9px 12px; }
+  .sys-cell .k { font-size: 10.5px; color: var(--fg-faint); margin-bottom: 3px; }
+  .sys-cell .v { font-size: 12px; font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* AI 助手悬浮面板（保持原来的右侧浮层方式） */
+  .ai-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; max-width: 92%; z-index: 40; display: flex; flex-direction: column; background: var(--bg-panel); border-left: 1px solid var(--bd); box-shadow: -14px 0 34px rgba(0,0,0,.38); min-width: 0; }
+  .ai-panel[hidden] { display: none; }
+  .ai-head { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--bd); flex: none; }
+  .ai-title { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border-radius: 6px; font-size: 13px; color: var(--fg-dim); min-width: 0; }
+  .ai-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 168px; }
+  .ai-title:hover { background: var(--bg-hover); color: var(--fg); }
+  .mode-badge { flex: none; height: 19px; padding: 0 6px; display: inline-flex; align-items: center; border-radius: 4px; font-size: 10px; font-weight: 500; color: var(--accent); background: var(--accent-dim); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
+  .chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; font-size: 12px; line-height: 1.6; padding: 8px 11px; border-radius: 10px; }
+  .msg.user { align-self: flex-end; background: var(--accent-dim); color: var(--fg); border-bottom-right-radius: 3px; }
+  .msg.bot { align-self: flex-start; background: var(--bg-soft); border: 1px solid var(--bd); border-bottom-left-radius: 3px; }
+  .msg code { font-family: var(--font-mono); background: var(--bg-input); border: 1px solid var(--bd); border-radius: 4px; padding: 0 4px; font-size: 11px; }
+  .chat-input { flex: none; border-top: 1px solid var(--bd); padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+  .chat-input input { flex: 1; height: 32px; min-width: 0; border: 1px solid var(--bd); border-radius: 8px; background: var(--bg-input); color: var(--fg); padding: 0 10px; font-size: 12px; outline: 0; }
+  .chat-input input::placeholder { color: var(--fg-faint); }
+  .chat-input input:focus { border-color: var(--accent); }
+
+  /* ===================== 状态栏 ===================== */
+  .statusbar { height: var(--statusbar-h); flex: 0 0 var(--statusbar-h); display: flex; align-items: center; gap: 14px; padding: 0 10px; background: var(--bg-panel); border-top: 1px solid var(--bd); font-size: 11px; color: var(--fg-dim); }
+  .statusbar > * { white-space: nowrap; flex: none; }
+  .statusbar .proto { color: var(--accent); font-weight: 500; }
+  .statusbar .mono { font-size: 11px; }
+  .statusbar .sep { width: 1px; height: 11px; background: var(--bd); }
+  .stat { display: inline-flex; align-items: center; gap: 4px; }
+  .stat .ic { width: 11px; height: 11px; }
+  .stat b { font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
+  .stat.warn b { color: var(--warning); }
+  .statusbar .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  /* ===================== 标注 ===================== */
+  .annotation { position: absolute; display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 999px; font-size: 10.5px; color: var(--accent); background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px dashed var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,.25); z-index: 30; pointer-events: none; backdrop-filter: blur(4px); }
+  .annotation b { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: var(--accent-contrast); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .annotation[hidden] { display: none; }
+  .annotations-off .annotation { display: none; }
+  @media (max-width: 1240px) { .annotation .lbl { display: none; } .annotation { padding: 3px; } }
+
+  /* ===================== 说明抽屉 ===================== */
+  .guide { position: fixed; top: var(--titlebar-h); right: 0; bottom: 0; width: 328px; background: var(--bg-elevated); border-left: 1px solid var(--bd); box-shadow: var(--shadow-modal); z-index: 60; display: flex; flex-direction: column; transform: translateX(0); transition: transform .2s ease; }
+  .guide[hidden] { display: flex; transform: translateX(102%); pointer-events: none; }
+  .guide-h { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--bd); }
+  .guide-h .ttl { font-size: 13px; font-weight: 600; }
+  .guide-h .sub { font-size: 10.5px; color: var(--fg-faint); }
+  .guide-h .icon-btn { margin-left: auto; }
+  .guide-b { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .guide-sec .h { font-size: 9.5px; letter-spacing: .6px; color: var(--fg-faint); text-transform: uppercase; margin-bottom: 7px; }
+  .changes { display: flex; flex-direction: column; gap: 8px; }
+  .change { display: flex; gap: 8px; font-size: 11.5px; line-height: 1.6; color: var(--fg-dim); }
+  .change b { flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .change em { font-style: normal; color: var(--fg); }
+  .demo-list { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--fg-dim); }
+  .demo-list span::before { content: '·'; margin-right: 6px; color: var(--accent); }
+  .themes { display: flex; gap: 8px; }
+  .theme-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bd); position: relative; }
+  .theme-dot.on { border-color: var(--fg); }
+  .theme-dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--c); }
+  .guide-f { padding: 12px 14px; border-top: 1px solid var(--bd); display: flex; gap: 8px; }
+  .guide-f .btn { flex: 1; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(var(--statusbar-h) + 16px); transform: translate(-50%, 8px); background: var(--bg-elevated); border: 1px solid var(--bd); color: var(--fg); font-size: 12px; padding: 8px 14px; border-radius: 8px; box-shadow: var(--shadow-pop); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 90; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<!-- ========== 图标 ========== -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></symbol>
+  <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.63l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="M9 13h6"/></symbol>
+  <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6"/><path d="M12 12v6"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+  <symbol id="i-mem" viewBox="0 0 24 24"><path d="M6 19v-3"/><path d="M10 19v-3"/><path d="M14 19v-3"/><path d="M18 19v-3"/><path d="M8 11V9"/><path d="M16 11V9"/><path d="M12 11V9"/><path d="M2 15h20"/><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v2H2z"/></symbol>
+  <symbol id="i-panel-bottom" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/></symbol>
+  <symbol id="i-panel-bottom-close" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/><path d="m9 8 3 3 3-3"/></symbol>
+  <symbol id="i-window-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-window-max" viewBox="0 0 24 24"><rect width="13" height="13" x="5.5" y="5.5" rx="1.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8"/><path d="M8 13h6"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- 标题栏 -->
+  <header class="titlebar">
+    <span class="logo-badge"><svg class="ic"><use href="#i-terminal"/></svg></span>
+    <span class="win-title" id="winTitle">mssh — prod-web-01 (ubuntu)</span>
+    <div class="spacer"></div>
+    <div class="title-actions">
+      <button class="chip-btn on" id="annotBtn" title="显示/隐藏布局标注">
+        <svg class="ic ic-sm"><use href="#i-note"/></svg>标注
+      </button>
+      <button class="chip-btn" id="guideBtn" title="查看布局说明">
+        <svg class="ic ic-sm"><use href="#i-panel-bottom"/></svg>布局说明<span class="dot"></span>
+      </button>
+    </div>
+    <div class="win-ctrls">
+      <button title="最小化"><svg class="ic ic-sm"><use href="#i-window-min"/></svg></button>
+      <button title="最大化"><svg class="ic ic-sm"><use href="#i-window-max"/></svg></button>
+      <button class="close" title="关闭"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- 侧栏 -->
+    <aside class="sidebar">
+      <div class="sb-logo">
+        <span class="mark"><svg class="ic ic-sm"><use href="#i-terminal"/></svg></span>
+        <span class="name">mssh</span>
+      </div>
+      <div class="sb-search">
+        <div class="search-box">
+          <svg class="ic ic-sm"><use href="#i-search"/></svg>
+          <input placeholder="搜索连接" />
+        </div>
+      </div>
+      <div class="sb-quick">
+        <button class="btn primary w-full"><svg class="ic ic-sm"><use href="#i-plus"/></svg>快速连接</button>
+      </div>
+      <div class="sb-list">
+        <div class="sb-sec">
+          <span>连接</span>
+          <button class="add" title="新建连接 / 分组"><svg class="ic ic-sm"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="grp"><svg class="ic ic-sm chev"><use href="#i-chev-right"/></svg><span>生产环境</span></div>
+        <div class="conn active" data-name="prod-web-01" data-host="47.98.12.34" data-user="ubuntu" data-port="22">
+          <span class="dot on"></span><span class="nm">prod-web-01</span><span class="host">47.98.12.34</span>
+        </div>
+        <div class="conn" data-name="prod-db-01" data-host="47.98.12.51" data-user="root" data-port="22">
+          <span class="dot"></span><span class="nm">prod-db-01</span><span class="host">47.98.12.51</span>
+        </div>
+        <div class="grp" style="margin-top:2px"><svg class="ic ic-sm chev"><use href="#i-chev-right"/></svg><span>测试环境</span></div>
+        <div class="conn" data-name="staging-01" data-host="10.20.0.14" data-user="deploy" data-port="22">
+          <span class="dot"></span><span class="nm">staging-01</span><span class="host">10.20.0.14</span>
+        </div>
+        <div class="sb-sec" style="margin-top:8px"><span>未分组</span></div>
+        <div class="conn" data-name="本地虚拟机" data-host="192.168.56.10" data-user="dev" data-port="22">
+          <span class="dot"></span><span class="nm">本地虚拟机</span><span class="host">192.168.56.10</span>
+        </div>
+      </div>
+      <div class="sb-foot">
+        <button><svg class="ic ic-sm"><use href="#i-sliders"/></svg>设置</button>
+      </div>
+    </aside>
+
+    <!-- 主区：上栏终端 + 分隔条 + 下栏功能面板 -->
+    <main class="main">
+      <div class="workspace" id="workspace">
+        <!-- 上栏 -->
+        <section class="term-pane" id="termPane">
+          <div class="term-bar">
+            <span class="term-host" id="termHost"><span id="hUser">ubuntu@</span><span id="hHost">47.98.12.34</span><span class="port">:22</span></span>
+            <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">已连接</span></span>
+            <div class="term-actions">
+              <button class="icon-btn accent" id="aiToggle" title="AI 助手（右侧悬浮面板）">
+                <svg class="ic"><use href="#i-bot"/></svg>
+              </button>
+              <button class="icon-btn accent" id="togglePane" title="收起 / 展开下栏（文件传输面板）">
+                <svg class="ic"><use href="#i-panel-bottom-close"/></svg>
+              </button>
+              <button class="icon-btn danger" id="disconnectBtn" title="断开连接">
+                <svg class="ic"><use href="#i-power"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="term-body" id="termBody">
+            <div class="line dim">Last login: Fri Dec 26 10:12:03 2026 from 192.168.1.24</div>
+            <div class="line"><span class="grn">ubuntu@prod-web-01</span>:<span class="blu">~</span>$ docker ps</div>
+            <div class="line dim">CONTAINER ID   IMAGE                STATUS          PORTS</div>
+            <div class="line dim">8f2c1a9d4e01   nginx:1.27-alpine    Up 3 days       0.0.0.0:80-&gt;80/tcp</div>
+            <div class="line dim">b71e04c2f8aa   redis:7.2            Up 3 days       6379/tcp</div>
+            <div class="line"><span class="grn">ubuntu@prod-web-01</span>:<span class="blu">~</span>$ df -h /</div>
+            <div class="line dim">Filesystem      Size  Used Avail Use% Mounted on</div>
+            <div class="line dim">/dev/vda1        79G   38G   37G  51% /</div>
+            <div class="line"><span class="grn">ubuntu@prod-web-01</span>:<span class="blu">~</span>$ <span class="cursor"></span></div>
+          </div>
+          <div class="term-veil" id="termVeil" hidden>
+            <div class="spinner"></div>
+            <div id="veilText">正在连接 47.98.12.34:22 …</div>
+          </div>
+        </section>
+
+        <div class="splitter" id="splitter" title="拖拽调整分栏高度，双击恢复默认"></div>
+
+        <!-- 下栏 -->
+        <section class="tool-pane" id="toolPane">
+          <div class="tool-tabs">
+            <button class="tool-tab on" data-tab="sftp"><svg class="ic"><use href="#i-transfer"/></svg>文件传输</button>
+            <button class="tool-tab" data-tab="docker"><svg class="ic"><use href="#i-box"/></svg>Docker</button>
+            <button class="tool-tab" data-tab="cron"><svg class="ic"><use href="#i-calendar"/></svg>计划任务</button>
+            <button class="tool-tab" data-tab="monitor"><svg class="ic"><use href="#i-activity"/></svg>监控</button>
+            <button class="tool-tab" data-tab="firewall"><svg class="ic"><use href="#i-shield"/></svg>防火墙</button>
+            <button class="tool-tab" data-tab="system"><svg class="ic"><use href="#i-server"/></svg>系统</button>
+            <div class="right">
+              <button class="icon-btn" id="collapseBtn" title="收起下栏"><svg class="ic"><use href="#i-chev-down"/></svg></button>
+            </div>
+          </div>
+
+          <div class="tool-body">
+            <!-- 文件传输 -->
+            <div class="panel on" data-panel="sftp">
+              <div class="sftp-cols">
+                <div class="fcol">
+                  <div class="fcol-head">
+                    <svg class="ic ic-sm" style="color:var(--fg-dim)"><use href="#i-drive"/></svg>
+                    <span class="ttl">本地</span>
+                    <span class="badge">Windows</span>
+                    <div class="r">
+                      <div class="filters"><button class="on">全部</button><button>文件</button><button>目录</button></div>
+                      <button class="icon-btn" title="刷新"><svg class="ic ic-sm"><use href="#i-refresh"/></svg></button>
+                      <button class="icon-btn" title="新建文件夹"><svg class="ic ic-sm"><use href="#i-folder-plus"/></svg></button>
+                      <button class="icon-btn" title="上传选中项"><svg class="ic ic-sm"><use href="#i-upload"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="fpath">
+                    <button class="icon-btn" title="上级目录"><svg class="ic ic-sm"><use href="#i-arrow-up"/></svg></button>
+                    <input value="C:\Users\ly\Desktop\deploy" spellcheck="false" />
+                  </div>
+                  <div class="flist">
+                    <div class="frow head"><span>名称</span><span class="sz">大小</span><span class="mt">修改时间</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-dir"><use href="#i-folder"/></svg><span>releases</span></span><span class="sz">—</span><span class="mt">12-25 18:02</span></div>
+                    <div class="frow sel"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>docker-compose.yml</span></span><span class="sz">1.8 KB</span><span class="mt">12-26 09:41</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-tar"><use href="#i-archive"/></svg><span>web-dist.tar.gz</span></span><span class="sz">24.6 MB</span><span class="mt">12-26 09:38</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>nginx.conf</span></span><span class="sz">3.1 KB</span><span class="mt">12-24 16:20</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>.env.production</span></span><span class="sz">642 B</span><span class="mt">12-23 11:07</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>deploy.sh</span></span><span class="sz">2.2 KB</span><span class="mt">12-22 21:15</span></div>
+                  </div>
+                </div>
+                <div class="fcol">
+                  <div class="fcol-head">
+                    <svg class="ic ic-sm" style="color:var(--fg-dim)"><use href="#i-server"/></svg>
+                    <span class="ttl">远程</span>
+                    <span class="badge">/home/ubuntu</span>
+                    <div class="r">
+                      <div class="filters"><button class="on">全部</button><button>文件</button><button>目录</button></div>
+                      <button class="icon-btn" title="刷新"><svg class="ic ic-sm"><use href="#i-refresh"/></svg></button>
+                      <button class="icon-btn" title="下载选中项"><svg class="ic ic-sm"><use href="#i-download"/></svg></button>
+                      <button class="icon-btn" title="打包下载"><svg class="ic ic-sm"><use href="#i-package"/></svg></button>
+                      <button class="icon-btn" title="编辑"><svg class="ic ic-sm"><use href="#i-pencil"/></svg></button>
+                      <button class="icon-btn" title="删除"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="fpath">
+                    <button class="icon-btn" title="上级目录"><svg class="ic ic-sm"><use href="#i-arrow-up"/></svg></button>
+                    <input value="/home/ubuntu" spellcheck="false" />
+                  </div>
+                  <div class="flist">
+                    <div class="frow head"><span>名称</span><span class="sz">大小</span><span class="mt">修改时间</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-dir"><use href="#i-folder"/></svg><span>apps</span></span><span class="sz">—</span><span class="mt">12-26 09:44</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-dir"><use href="#i-folder"/></svg><span>logs</span></span><span class="sz">—</span><span class="mt">12-26 10:00</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>docker-compose.yml</span></span><span class="sz">1.7 KB</span><span class="mt">12-26 09:43</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>nginx.conf</span></span><span class="sz">3.0 KB</span><span class="mt">12-26 09:43</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-tar"><use href="#i-archive"/></svg><span>backup-20261225.tar.gz</span></span><span class="sz">182 MB</span><span class="mt">12-25 03:00</span></div>
+                    <div class="frow"><span class="nm"><svg class="ic ic-sm fi-file"><use href="#i-file"/></svg><span>.bashrc</span></span><span class="sz">3.7 KB</span><span class="mt">11-02 08:12</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 传输队列条 -->
+              <div class="queue">
+                <div class="queue-pop" id="queuePop" hidden></div>
+                <div class="queue-bar" id="queueBar">
+                  <svg class="ic ic-sm" id="queueChev" style="color:var(--fg-dim)"><use href="#i-chev-up"/></svg>
+                  <span class="t">传输队列</span>
+                  <span class="idle" id="queueState">空闲</span>
+                  <span class="pbar" id="queuePbar" hidden><i style="width:0%"></i></span>
+                  <div class="r">
+                    <span class="mono" style="font-size:10.5px;color:var(--fg-dim)" id="queuePct"></span>
+                    <button class="icon-btn" style="width:22px;height:22px" title="上传示例文件" id="btnUpload"><svg class="ic ic-sm"><use href="#i-upload"/></svg></button>
+                    <button class="icon-btn" style="width:22px;height:22px" title="下载示例文件" id="btnDownload"><svg class="ic ic-sm"><use href="#i-download"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Docker -->
+            <div class="panel" data-panel="docker">
+              <div class="p-head">
+                <div class="seg"><button class="on">全部 (3)</button><button>运行中 (2)</button><button>已停止 (1)</button></div>
+                <div class="r">
+                  <button class="btn xs ghost"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>刷新</button>
+                  <button class="btn xs ghost"><svg class="ic ic-sm"><use href="#i-download"/></svg>拉取镜像</button>
+                  <button class="btn xs primary"><svg class="ic ic-sm"><use href="#i-plus"/></svg>运行容器</button>
+                </div>
+              </div>
+              <div class="p-scroll">
+                <table class="tbl">
+                  <thead><tr><th>名称</th><th>镜像</th><th>状态</th><th>CPU</th><th>内存</th><th>端口</th><th>创建</th></tr></thead>
+                  <tbody>
+                    <tr><td>nginx-web</td><td class="num">nginx:1.27-alpine</td><td><span class="tag ok">运行中</span></td><td class="num">1.2%</td><td class="num">86 MB</td><td class="num">0.0.0.0:80-&gt;80</td><td class="num">3 天前</td></tr>
+                    <tr><td>redis-cache</td><td class="num">redis:7.2</td><td><span class="tag ok">运行中</span></td><td class="num">0.4%</td><td class="num">12 MB</td><td class="num">6379/tcp</td><td class="num">3 天前</td></tr>
+                    <tr><td>api-worker</td><td class="num">registry.local/api:v0.9.3</td><td><span class="tag off">已停止</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">12 天前</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 计划任务 -->
+            <div class="panel" data-panel="cron">
+              <div class="p-head">
+                <span style="font-size:11.5px;color:var(--fg-dim)">crontab · ubuntu</span>
+                <div class="r">
+                  <button class="btn xs ghost"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>刷新</button>
+                  <button class="btn xs primary"><svg class="ic ic-sm"><use href="#i-plus"/></svg>新建任务</button>
+                </div>
+              </div>
+              <div class="p-scroll">
+                <table class="tbl">
+                  <thead><tr><th>启用</th><th>表达式</th><th>命令</th><th>说明</th><th>上次执行</th><th>下次执行</th></tr></thead>
+                  <tbody>
+                    <tr><td><span class="switch on"></span></td><td class="num">0 3 * * *</td><td class="num">/home/ubuntu/scripts/backup.sh</td><td>每日备份</td><td class="num">今天 03:00</td><td class="num">明天 03:00</td></tr>
+                    <tr><td><span class="switch on"></span></td><td class="num">*/5 * * * *</td><td class="num">docker exec nginx-web nginx -t</td><td>配置巡检</td><td class="num">10:05</td><td class="num">10:10</td></tr>
+                    <tr><td><span class="switch"></span></td><td class="num">0 4 * * 0</td><td class="num">/home/ubuntu/scripts/logrotate.sh</td><td>每周清理日志</td><td class="num">12-21 04:00</td><td class="num">—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 监控 -->
+            <div class="panel" data-panel="monitor">
+              <div class="p-scroll">
+                <div class="kpis">
+                  <div class="kpi">
+                    <div class="lbl"><svg class="ic ic-sm"><use href="#i-cpu"/></svg>CPU</div>
+                    <div class="val">23%<small>8 核</small></div>
+                    <div class="meter"><i style="width:23%"></i></div>
+                    <div class="sub">负载 0.42 / 0.38 / 0.31</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="lbl"><svg class="ic ic-sm"><use href="#i-mem"/></svg>内存</div>
+                    <div class="val">61%<small>9.8 / 16 GB</small></div>
+                    <div class="meter"><i style="width:61%"></i></div>
+                    <div class="sub">缓存 3.1 GB · 可用 4.9 GB</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="lbl"><svg class="ic ic-sm"><use href="#i-drive"/></svg>磁盘 /</div>
+                    <div class="val">51%<small>38 / 79 GB</small></div>
+                    <div class="meter warn"><i style="width:51%"></i></div>
+                    <div class="sub">读 12.4 MB/s · 写 3.8 MB/s</div>
+                  </div>
+                </div>
+                <div class="chart">
+                  <div class="chart-h">
+                    <span>近 5 分钟</span>
+                    <span class="lg"><i style="background:var(--accent)"></i>CPU</span>
+                    <span class="lg"><i style="background:var(--info)"></i>内存</span>
+                  </div>
+                  <svg viewBox="0 0 600 96" preserveAspectRatio="none">
+                    <g class="grid">
+                      <line x1="0" y1="24" x2="600" y2="24"/>
+                      <line x1="0" y1="48" x2="600" y2="48"/>
+                      <line x1="0" y1="72" x2="600" y2="72"/>
+                    </g>
+                    <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,74 40,70 80,76 120,62 160,66 200,48 240,55 280,44 320,52 360,38 400,46 440,41 480,36 520,44 560,34 600,39"/>
+                    <polyline fill="none" stroke="var(--info)" stroke-width="2" stroke-dasharray="4 3" points="0,40 40,39 80,42 120,40 160,44 200,42 240,46 280,44 320,47 360,45 400,48 440,46 480,49 520,47 560,50 600,48"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 防火墙 -->
+            <div class="panel" data-panel="firewall">
+              <div class="p-head">
+                <span class="tag ok"><svg class="ic ic-sm"><use href="#i-shield"/></svg>ufw 已启用</span>
+                <span style="font-size:11.5px;color:var(--fg-dim)">默认策略：入站 deny · 出站 allow</span>
+                <div class="r">
+                  <button class="btn xs ghost"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>刷新</button>
+                  <button class="btn xs primary"><svg class="ic ic-sm"><use href="#i-plus"/></svg>添加规则</button>
+                </div>
+              </div>
+              <div class="p-scroll">
+                <table class="tbl">
+                  <thead><tr><th>端口 / 服务</th><th>协议</th><th>来源</th><th>动作</th><th>备注</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">22</td><td>TCP</td><td class="num">任意</td><td><span class="tag ok">允许</span></td><td>SSH</td></tr>
+                    <tr><td class="num">80, 443</td><td>TCP</td><td class="num">任意</td><td><span class="tag ok">允许</span></td><td>Web 服务</td></tr>
+                    <tr><td class="num">3306</td><td>TCP</td><td class="num">10.20.0.0/24</td><td><span class="tag ok">允许</span></td><td>内网数据库</td></tr>
+                    <tr><td class="num">8080</td><td>TCP</td><td class="num">任意</td><td><span class="tag off">拒绝</span></td><td>调试端口已关闭</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 系统 -->
+            <div class="panel" data-panel="system">
+              <div class="p-scroll">
+                <div class="sys-grid">
+                  <div class="sys-cell"><div class="k">主机名</div><div class="v">prod-web-01</div></div>
+                  <div class="sys-cell"><div class="k">操作系统</div><div class="v">Ubuntu 24.04.1 LTS</div></div>
+                  <div class="sys-cell"><div class="k">内核</div><div class="v">6.8.0-51-generic</div></div>
+                  <div class="sys-cell"><div class="k">运行时长</div><div class="v">12 天 6 小时</div></div>
+                  <div class="sys-cell"><div class="k">CPU 型号</div><div class="v">Intel Xeon Platinum 8269CY × 8</div></div>
+                  <div class="sys-cell"><div class="k">内存</div><div class="v">16 GB · DDR4</div></div>
+                </div>
+                <div class="chart" style="margin-top:10px">
+                  <div class="chart-h"><span>磁盘分区</span></div>
+                  <table class="tbl">
+                    <thead><tr><th>挂载点</th><th>文件系统</th><th>容量</th><th>已用</th><th>使用率</th></tr></thead>
+                    <tbody>
+                      <tr><td class="num">/</td><td>ext4</td><td class="num">79 GB</td><td class="num">38 GB</td><td class="num">51%</td></tr>
+                      <tr><td class="num">/data</td><td>ext4</td><td class="num">200 GB</td><td class="num">142 GB</td><td class="num">71%</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI 助手不占用下栏页签，保持终端页右侧悬浮面板 -->
+          </div>
+        </section>
+
+        <!-- AI 助手悬浮面板：沿用原来的右侧浮层方式，由终端顶栏 AI 按钮开关 -->
+        <aside class="ai-panel" id="aiPanel" hidden>
+          <div class="ai-head">
+            <button class="ai-title" title="切换会话">
+              <svg class="ic ic-sm" style="color:var(--accent)"><use href="#i-message"/></svg>
+              <span>运维助手 · nginx 502 排查</span>
+              <svg class="ic ic-sm" style="opacity:.65"><use href="#i-chev-down"/></svg>
+            </button>
+            <span class="mode-badge">Agent</span>
+            <div class="spacer"></div>
+            <button class="icon-btn" title="新建会话"><svg class="ic ic-sm"><use href="#i-plus"/></svg></button>
+            <button class="icon-btn" title="AI 设置"><svg class="ic ic-sm"><use href="#i-sliders"/></svg></button>
+            <button class="icon-btn" id="aiClose" title="关闭"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="chat-log" id="aiLog">
+            <div class="msg user">帮我看看这台机器的 nginx 为什么 502</div>
+            <div class="msg bot">已检查 <code>docker logs nginx-web</code>：上游 <code>127.0.0.1:3000</code> 未监听。容器 <code>api-worker</code> 已停止，需要先启动它：<br><code>docker start api-worker</code></div>
+            <div class="msg user">顺便把 80 端口规则加到防火墙</div>
+            <div class="msg bot">可以，执行 <code>ufw allow 80/tcp</code> 之后规则会出现在下栏「防火墙」页签中，终端输出也会同步显示。</div>
+          </div>
+          <div class="chat-input">
+            <input id="aiInput" placeholder="询问这台服务器上的任何操作…" />
+            <button class="btn xs primary" id="aiSend">发送</button>
+          </div>
+        </aside>
+
+        <!-- 标注 -->
+        <div class="annotation" style="top:7px;left:47%"><b>2</b><span class="lbl">上栏 · 终端</span></div>
+        <div class="annotation" id="annoPane" style="left:12px"><b>3</b><span class="lbl">下栏 · 工具功能面板</span></div>
+        <div class="annotation" id="annoSftp" style="right:16px"><b>4</b><span class="lbl">连接后默认打开文件传输</span></div>
+      </div>
+
+      <!-- 状态栏 -->
+      <footer class="statusbar">
+        <span class="proto">SSH2</span>
+        <span class="mono">aes256-ctr</span>
+        <span class="mono" id="sbHost">47.98.12.34:22</span>
+        <span>UTF-8</span>
+        <span class="sep"></span>
+        <span class="stat"><svg class="ic"><use href="#i-cpu"/></svg><b>23%</b></span>
+        <span class="stat warn"><svg class="ic"><use href="#i-mem"/></svg><b>61%</b></span>
+        <span class="stat"><svg class="ic"><use href="#i-drive"/></svg><b>51%</b></span>
+        <div class="right">
+          <span id="sbConn">ubuntu@prod-web-01</span>
+          <button class="icon-btn" style="width:20px;height:20px" title="检查更新"><svg class="ic ic-sm"><use href="#i-refresh"/></svg></button>
+          <span class="mono">v0.0.55</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- 布局说明抽屉 -->
+<aside class="guide" id="guide" hidden>
+  <div class="guide-h">
+    <div>
+      <div class="ttl">布局原型 v2</div>
+      <div class="sub">单页工作区 · 终端 + 功能面板上下分栏</div>
+    </div>
+    <button class="icon-btn" id="guideClose" title="关闭"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="guide-b">
+    <div class="guide-sec">
+      <div class="h">本次改动</div>
+      <div class="changes">
+        <div class="change"><b>1</b><div>取消顶部标签栏：<em>点连接直接进入该连接的工作区</em>，不再有「终端 / SFTP」两个标签来回切。</div></div>
+        <div class="change"><b>2</b><div>上栏固定为<em>终端</em>，高度可拖拽，双击分隔条恢复默认。</div></div>
+        <div class="change"><b>3</b><div>除 AI 外的工具栏按钮全部下沉到下栏，变成<em>面板页签</em>：文件传输 / Docker / 计划任务 / 监控 / 防火墙 / 系统，点击即在原位切换。</div></div>
+        <div class="change"><b>4</b><div>连接成功后<em>默认同时打开终端与文件传输</em>，无需再点「传输」按钮。</div></div>
+        <div class="change"><b>5</b><div>AI 助手<em>保持原来的浮层方式</em>：仍在终端页右侧悬浮，由终端顶栏的 AI 按钮开关，不占用下栏页签。</div></div>
+      </div>
+    </div>
+    <div class="guide-sec">
+      <div class="h">可以试试</div>
+      <div class="demo-list">
+        <span>拖动上下栏之间的分隔条调整高度</span>
+        <span>点下栏页签切换工具功能</span>
+        <span>点传输队列的 ↑ ↓ 按钮触发一次传输动画</span>
+        <span>点左侧其它连接重放「连接 → 打开终端 + SFTP」</span>
+        <span>点终端顶栏的 AI 按钮，右侧浮出 AI 助手</span>
+        <span>上栏右侧按钮可收起整个下栏</span>
+      </div>
+    </div>
+    <div class="guide-sec">
+      <div class="h">主题</div>
+      <div class="themes" id="themes">
+        <button class="theme-dot on" data-theme="dark" style="--c:#22c55e" title="墨绿"></button>
+        <button class="theme-dot" data-theme="deepsea" style="--c:#3b82f6" title="深海蓝"></button>
+        <button class="theme-dot" data-theme="plum" style="--c:#8b5cf6" title="夜紫"></button>
+        <button class="theme-dot" data-theme="celadon" style="--c:#2f8f5b" title="青瓷（浅色）"></button>
+      </div>
+    </div>
+  </div>
+  <div class="guide-f">
+    <button class="btn" id="replayBtn">重放连接过程</button>
+    <button class="btn primary" id="guideOk">知道了</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const workspace = $('#workspace');
+  const toolPane = $('#toolPane');
+  const splitter = $('#splitter');
+  const termBody = $('#termBody');
+  const termVeil = $('#termVeil');
+  const paneIcon = $('#togglePane .ic use');
+  let paneCollapsed = false;
+  let lastPaneH = 384;
+
+  /* ---------- 提示 ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 1600);
+  }
+
+  /* ---------- 主题 ---------- */
+  $$('#themes .theme-dot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#themes .theme-dot').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      document.documentElement.dataset.theme = btn.dataset.theme;
+    });
+  });
+
+  /* ---------- 标注开关 ---------- */
+  $('#annotBtn').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('on');
+    document.body.classList.toggle('annotations-off');
+  });
+
+  /* ---------- 说明抽屉 ---------- */
+  const guide = $('#guide');
+  $('#guideBtn').addEventListener('click', () => guide.removeAttribute('hidden'));
+  const closeGuide = () => guide.setAttribute('hidden', '');
+  $('#guideClose').addEventListener('click', closeGuide);
+  $('#guideOk').addEventListener('click', closeGuide);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuide(); });
+
+  /* ---------- AI 助手悬浮面板（原来的位置与方式） ---------- */
+  const aiPanel = $('#aiPanel');
+  const aiToggle = $('#aiToggle');
+  function setAiPanel(open) {
+    aiPanel.hidden = !open;
+    aiToggle.classList.toggle('on', open);
+  }
+  aiToggle.addEventListener('click', () => setAiPanel(aiPanel.hidden));
+  $('#aiClose').addEventListener('click', () => setAiPanel(false));
+
+  function aiSend() {
+    const input = $('#aiInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const log = $('#aiLog');
+    const u = document.createElement('div');
+    u.className = 'msg user';
+    u.textContent = text;
+    log.appendChild(u);
+    input.value = '';
+    log.scrollTop = log.scrollHeight;
+    setTimeout(() => {
+      const b = document.createElement('div');
+      b.className = 'msg bot';
+      b.textContent = '原型演示回复：已按当前连接生成建议命令，可在上栏终端直接执行。';
+      log.appendChild(b);
+      log.scrollTop = log.scrollHeight;
+    }, 500);
+  }
+  $('#aiSend').addEventListener('click', aiSend);
+  $('#aiInput').addEventListener('keydown', e => { if (e.key === 'Enter') aiSend(); });
+
+  /* ---------- 下栏页签 ---------- */
+  $$('.tool-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (paneCollapsed) togglePane(false);
+      $$('.tool-tab').forEach(t => t.classList.toggle('on', t === tab));
+      $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.panel === tab.dataset.tab));
+      syncAnnotations();
+    });
+  });
+
+  /* ---------- 收起 / 展开下栏 ---------- */
+  function togglePane(force) {
+    paneCollapsed = typeof force === 'boolean' ? force : !paneCollapsed;
+    if (paneCollapsed) {
+      lastPaneH = toolPane.getBoundingClientRect().height;
+      toolPane.classList.add('collapsed');
+      splitter.hidden = true;
+      paneIcon.setAttribute('href', '#i-panel-bottom');
+      toast('已收起下栏，点右上角按钮可展开');
+    } else {
+      toolPane.classList.remove('collapsed');
+      toolPane.style.height = Math.max(180, lastPaneH) + 'px';
+      splitter.hidden = false;
+      paneIcon.setAttribute('href', '#i-panel-bottom-close');
+    }
+    syncAnnotations();
+  }
+  $('#togglePane').addEventListener('click', () => togglePane());
+  $('#collapseBtn').addEventListener('click', () => togglePane(true));
+
+  /* ---------- 拖拽分栏 ---------- */
+  let dragging = false;
+  splitter.addEventListener('pointerdown', e => {
+    dragging = true;
+    splitter.setPointerCapture(e.pointerId);
+    document.body.classList.add('app-dragging');
+  });
+  splitter.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const rect = workspace.getBoundingClientRect();
+    const h = rect.bottom - e.clientY;
+    const max = rect.height - 160;
+    toolPane.style.height = Math.min(Math.max(h, 120), max) + 'px';
+    syncAnnotations();
+  });
+  splitter.addEventListener('pointerup', e => {
+    dragging = false;
+    document.body.classList.remove('app-dragging');
+    try { splitter.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+  splitter.addEventListener('dblclick', () => {
+    toolPane.style.height = '384px';
+    syncAnnotations();
+  });
+
+  /* ---------- 标注位置跟随 ---------- */
+  function syncAnnotations() {
+    const a2 = $('#annoPane');
+    const a3 = $('#annoSftp');
+    const wr = workspace.getBoundingClientRect();
+    const pr = toolPane.getBoundingClientRect();
+    a2.hidden = paneCollapsed;
+    a3.hidden = paneCollapsed || $('.panel.on').dataset.panel !== 'sftp';
+    if (!paneCollapsed) {
+      const top = (pr.top - wr.top - 30) + 'px';
+      a2.style.top = top;
+      a3.style.top = top;
+    }
+  }
+
+  /* ---------- 连接模拟 ---------- */
+  const conns = $$('.conn');
+  conns.forEach(c => {
+    c.addEventListener('click', () => {
+      if (c.classList.contains('active') && !c.dataset.busy) {
+        replayConnect(c.dataset);
+        return;
+      }
+      conns.forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      replayConnect(c.dataset);
+    });
+  });
+
+  function replayConnect(data) {
+    const name = data.name || 'prod-web-01';
+    const host = data.host || '47.98.12.34';
+    const user = data.user || 'ubuntu';
+    const port = data.port || '22';
+
+    $('#winTitle').textContent = 'mssh — ' + name + ' (' + user + ')';
+    $('#hUser').textContent = user + '@';
+    $('#hHost').textContent = host;
+    $('#termHost .port').textContent = ':' + port;
+    $('#sbHost').textContent = host + ':' + port;
+    $('#sbConn').textContent = user + '@' + name;
+
+    const pill = $('#statusPill');
+    pill.classList.add('connecting');
+    $('#statusText').textContent = '连接中';
+    const active = $('.conn.active .dot');
+    if (active) { active.classList.remove('on'); active.classList.add('pulse'); }
+
+    $('.term-body').style.opacity = '0';
+    termVeil.hidden = false;
+    $('#veilText').textContent = '正在连接 ' + host + ':' + port + ' …';
+
+    setTimeout(() => {
+      termVeil.hidden = true;
+      $('.term-body').style.opacity = '1';
+      pill.classList.remove('connecting');
+      $('#statusText').textContent = '已连接';
+      const dot = $('.conn.active .dot');
+      if (dot) { dot.classList.remove('pulse'); dot.classList.add('on'); }
+      // 连接成功 → 默认打开终端 + 文件传输
+      $$('.tool-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === 'sftp'));
+      $$('.panel').forEach(p => p.classList.toggle('on', p.dataset.panel === 'sftp'));
+      if (paneCollapsed) togglePane(false);
+      termBody.innerHTML =
+        '<div class="line dim">Last login: Fri Dec 26 10:12:03 2026 from 192.168.1.24</div>' +
+        '<div class="line"><span class="grn">' + user + '@' + name + '</span>:<span class="blu">~</span>$ <span class="cursor"></span></div>';
+      toast('已连接：上栏终端 + 下栏文件传输已就绪');
+      syncAnnotations();
+    }, 900);
+  }
+  $('#replayBtn').addEventListener('click', () => replayConnect($('.conn.active').dataset));
+
+  $('#disconnectBtn').addEventListener('click', () => {
+    $('#statusText').textContent = '已断开';
+    $('#statusPill').classList.remove('connecting');
+    $('.conn.active .dot').classList.remove('on', 'pulse');
+    termBody.innerHTML = '<div class="line dim">连接已断开。点击左侧连接重新连接。</div>';
+    toast('已断开连接');
+  });
+
+  /* ---------- 传输队列模拟 ---------- */
+  const queue = [];
+  let seq = 0;
+  const queueBar = $('#queueBar');
+  const queuePop = $('#queuePop');
+
+  function renderQueue() {
+    const active = queue.filter(i => i.status === 'active');
+    const total = queue.reduce((a, i) => a + i.size, 0);
+    const done = queue.reduce((a, i) => a + i.transferred, 0);
+    const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+
+    if (!queue.length) {
+      $('#queueState').textContent = '空闲';
+      $('#queuePbar').hidden = true;
+      $('#queuePct').textContent = '';
+      queuePop.hidden = true;
+      return;
+    }
+    $('#queuePbar').hidden = false;
+    $('#queuePbar').firstElementChild.style.width = pct + '%';
+    $('#queuePct').textContent = pct + '%';
+    $('#queueState').textContent = active.length ? '传输中 · ' + (2 + Math.random() * 6).toFixed(1) + ' MB/s' : '已完成';
+    $('#queueState').className = active.length ? 'act' : 'idle';
+
+    queuePop.innerHTML = queue.map(i => {
+      const p = Math.round(i.transferred / i.size * 100);
+      const st = i.status === 'done' ? '已完成' : '传输中';
+      return '<div class="qitem">' +
+        '<svg class="ic ic-sm" style="color:' + (i.dir === 'up' ? 'var(--accent)' : 'var(--info)') + '"><use href="#i-' + (i.dir === 'up' ? 'upload' : 'download') + '"/></svg>' +
+        '<span class="nm">' + i.name + '</span>' +
+        '<span class="pbar"><i style="width:' + p + '%"></i></span>' +
+        '<span class="meta">' + fmt(i.transferred) + ' / ' + fmt(i.size) + '</span>' +
+        '<span class="st ' + (i.status === 'done' ? 'done' : 'active') + '">' + st + '</span>' +
+        '</div>';
+    }).join('');
+  }
+  function fmt(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function startTransfer(dir) {
+    const up = dir === 'up';
+    const item = {
+      id: ++seq,
+      dir,
+      name: up ? 'web-dist.tar.gz' : 'backup-20261225.tar.gz',
+      size: up ? 24.6 * 1048576 : 182 * 1048576,
+      transferred: 0,
+      status: 'active',
+    };
+    queue.unshift(item);
+    renderQueue();
+    queuePop.hidden = false;
+    const timer = setInterval(() => {
+      item.transferred = Math.min(item.size, item.transferred + item.size * (0.08 + Math.random() * 0.12));
+      if (item.transferred >= item.size) {
+        item.status = 'done';
+        clearInterval(timer);
+      }
+      renderQueue();
+    }, 220);
+  }
+  $('#btnUpload').addEventListener('click', e => { e.stopPropagation(); startTransfer('up'); });
+  $('#btnDownload').addEventListener('click', e => { e.stopPropagation(); startTransfer('down'); });
+  queueBar.addEventListener('click', () => {
+    if (!queue.length) return toast('暂无传输任务，点右侧 ↑ ↓ 试试');
+    queuePop.hidden = !queuePop.hidden;
+    $('#queueChev use').setAttribute('href', queuePop.hidden ? '#i-chev-up' : '#i-chev-down');
+  });
+
+  /* ---------- 文件行选中 ---------- */
+  $$('.frow').forEach(row => {
+    if (row.classList.contains('head')) return;
+    row.addEventListener('click', () => {
+      $$('.frow', row.parentElement === row.closest('.flist') ? row.closest('.flist') : document).forEach(r => r.classList.remove('sel'));
+      row.classList.add('sel');
+    });
+  });
+
+  syncAnnotations();
+  window.addEventListener('resize', syncAnnotations);
+})();
+</script>
+</body>
+</html>

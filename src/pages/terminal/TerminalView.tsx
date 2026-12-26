@@ -1,46 +1,25 @@
-import { Power } from 'lucide-react'
-import type { ReactNode } from 'react'
-import {
-  DEFAULT_TOOLBAR_ITEMS,
-  type SessionTab,
-  type ToolbarItemId,
-} from '@shared/types'
+import { Bot, ChevronDown, ChevronUp, Power } from 'lucide-react'
+import { DEFAULT_TOOLBAR_ITEMS, type SessionTab } from '@shared/types'
 import { useAppStore } from '../../stores/appStore'
 import { useConnStore } from '../../stores/connStore'
 import { useSessionStore, SSH_RETRY_MAX_ATTEMPTS } from '../../stores/sessionStore'
 import { useUiStore } from '../../stores/uiStore'
 import { useT } from '../../i18n/I18nProvider'
 import { Term } from './Terminal'
-import { TOOLBAR_META } from './toolbarMeta'
 import { Spinner, Tooltip } from '../../components/ui'
 
-/** Telnet 连接不支持的工具栏按钮 */
-const TELNET_HIDDEN = new Set<ToolbarItemId>([
-  'docker',
-  'cron',
-  'monitor',
-  'firewall',
-  'system',
-  'sftp',
-])
+const BTN_CLASS = 'size-7 flex items-center justify-center rounded-md transition-colors'
 
-const BTN_CLASS =
-  'size-7 flex items-center justify-center rounded-md transition-colors'
-
-/** 终端标签页：连接信息工具行 + xterm 终端 + 断线重连（参照设计图） */
+/** 上栏：终端顶栏（连接信息 + AI / 下栏开关 / 断开）+ xterm 终端 */
 export function TerminalView({ tab }: { tab: SessionTab }) {
   const t = useT()
   const conn = useConnStore(s => s.connections.find(c => c.id === tab.connectionId))
   const connSession = useSessionStore(s => s.connSessions[tab.connectionId])
   const reconnect = useSessionStore(s => s.reconnect)
   const stopRetry = useSessionStore(s => s.stopRetry)
-  const openSftp = useSessionStore(s => s.openSftp)
-  const openDocker = useSessionStore(s => s.openDocker)
-  const openCron = useSessionStore(s => s.openCron)
-  const openMonitor = useSessionStore(s => s.openMonitor)
-  const openFirewall = useSessionStore(s => s.openFirewall)
-  const openSystem = useSessionStore(s => s.openSystem)
   const disconnect = useSessionStore(s => s.disconnect)
+  const paneOpen = useSessionStore(s => s.toolPaneOpen[tab.connectionId] ?? true)
+  const setToolPaneOpen = useSessionStore(s => s.setToolPaneOpen)
   const aiPanelOpen = useUiStore(s => s.aiPanelOpen)
   const toggleAiPanel = useUiStore(s => s.toggleAiPanel)
   const toolbarItems = useAppStore(s => s.settings.toolbar?.items) ?? DEFAULT_TOOLBAR_ITEMS
@@ -49,64 +28,13 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
 
   const status = connSession?.status
   const sessionId = connSession?.sshSessionId ?? null
-  const isTelnet = conn.protocol === 'telnet'
-
-  /** 可配置按钮的动作表 */
-  const actions: Record<
-    ToolbarItemId,
-    { label: string; icon: ReactNode; className: string; onClick: () => void }
-  > = {
-    ai: {
-      label: t('term.ai'),
-      icon: <TOOLBAR_META.ai.icon size={15} />,
-      className: aiPanelOpen ? 'bg-accent-dim text-accent' : '',
-      onClick: () => toggleAiPanel(),
-    },
-    docker: {
-      label: t('term.docker'),
-      icon: <TOOLBAR_META.docker.icon size={15} />,
-      className: '',
-      onClick: () => openDocker(tab.connectionId),
-    },
-    cron: {
-      label: t('term.cron'),
-      icon: <TOOLBAR_META.cron.icon size={15} />,
-      className: '',
-      onClick: () => openCron(tab.connectionId),
-    },
-    monitor: {
-      label: t('term.monitor'),
-      icon: <TOOLBAR_META.monitor.icon size={15} />,
-      className: '',
-      onClick: () => openMonitor(tab.connectionId),
-    },
-    firewall: {
-      label: t('term.firewall'),
-      icon: <TOOLBAR_META.firewall.icon size={15} />,
-      className: '',
-      onClick: () => openFirewall(tab.connectionId),
-    },
-    system: {
-      label: t('term.system'),
-      icon: <TOOLBAR_META.system.icon size={15} />,
-      className: '',
-      onClick: () => openSystem(tab.connectionId),
-    },
-    sftp: {
-      label: t('term.transfer'),
-      icon: <TOOLBAR_META.sftp.icon size={15} />,
-      className: '',
-      onClick: () => openSftp(tab.connectionId),
-    },
-  }
-
-  const visibleItems = toolbarItems.filter(
-    it => it.enabled && (!isTelnet || !TELNET_HIDDEN.has(it.id)),
-  )
+  // Telnet 无文本工具栏能力（SFTP / Docker 等）
+  const canUseTools = (conn.protocol ?? 'ssh') !== 'telnet'
+  const aiEnabled = toolbarItems.some(it => it.id === 'ai' && it.enabled)
 
   return (
-    <div className="flex flex-col h-full bg-bg">
-      {/* 工具行：底色跟随主题的终端顶栏色，文字用中性色 */}
+    <div className="flex flex-col flex-1 min-h-0 bg-term-bg">
+      {/* 顶栏：连接信息 + 右侧操作（AI 助手仍为右侧悬浮面板） */}
       <div className="flex items-center gap-2 h-9 px-3 bg-term-bar border-b border-bd shrink-0">
         <span className="text-xs font-mono text-fg">
           {conn.username && <>{conn.username}@</>}
@@ -114,19 +42,30 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
           <span className="text-dim">:{conn.port}</span>
         </span>
         <div className="flex-1" />
-        {visibleItems.map(it => {
-          const action = actions[it.id]
-          return (
-            <Tooltip key={it.id} placement="bottom" label={action.label}>
-              <button
-                onClick={action.onClick}
-                className={`${BTN_CLASS} text-dim hover:text-accent hover:bg-accent-dim ${action.className}`}
-              >
-                {action.icon}
-              </button>
-            </Tooltip>
-          )
-        })}
+        {aiEnabled && (
+          <Tooltip placement="bottom" label={t('term.ai')}>
+            <button
+              onClick={toggleAiPanel}
+              className={`${BTN_CLASS} ${
+                aiPanelOpen
+                  ? 'bg-accent-dim text-accent'
+                  : 'text-dim hover:text-accent hover:bg-accent-dim'
+              }`}
+            >
+              <Bot size={15} />
+            </button>
+          </Tooltip>
+        )}
+        {canUseTools && (
+          <Tooltip placement="bottom" label={paneOpen ? t('term.hidePanel') : t('term.showPanel')}>
+            <button
+              onClick={() => setToolPaneOpen(tab.connectionId, !paneOpen)}
+              className={`${BTN_CLASS} text-dim hover:text-fg hover:bg-hover`}
+            >
+              {paneOpen ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+            </button>
+          </Tooltip>
+        )}
         <Tooltip placement="bottom" label={t('term.disconnect')}>
           <button
             onClick={() => disconnect(tab.connectionId)}
@@ -153,7 +92,9 @@ export function TerminalView({ tab }: { tab: SessionTab }) {
           </div>
         )}
 
-        {sessionId && status === 'connected' && <Term key={sessionId} sessionId={sessionId} />}
+        {sessionId && status === 'connected' && (
+          <Term key={sessionId} sessionId={sessionId} connectionId={tab.connectionId} host={conn.host} />
+        )}
 
         {(status === 'error' || status === 'closed') && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">

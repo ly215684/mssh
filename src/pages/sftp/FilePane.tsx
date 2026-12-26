@@ -52,6 +52,7 @@ import { FileEditor } from './FileEditor'
 import { InstallPkgModal } from './InstallPkgModal'
 import { MoveTargetModal, type MoveItem } from './MoveTargetModal'
 import { registerExternalDrop } from '../../lib/externalDrop'
+import { useSessionStore } from '../../stores/sessionStore'
 
 /** 跨面板传输：来源侧 + 路径列表 */
 export type TransferSource = 'local' | 'remote'
@@ -64,6 +65,8 @@ export interface PaneHandle {
 interface FilePaneProps {
   side: 'local' | 'remote'
   sessionId: string | null
+  /** 连接 id：远程面板据此跟随终端当前目录 */
+  connectionId?: string
   /** 发起跨栏传输（sourceSide 为文件来源侧） */
   onTransfer: (sourceSide: TransferSource, paths: string[]) => void
   /** 打包压缩后传输（sourceSide 为文件来源侧） */
@@ -136,11 +139,13 @@ function IconBtn({
 
 /** 单侧文件面板（本地 / 远程通用） */
 export const FilePane = forwardRef<PaneHandle, FilePaneProps>(function FilePane(
-  { side, sessionId, onTransfer, onPack, onSelectionChange },
+  { side, sessionId, connectionId, onTransfer, onPack, onSelectionChange },
   ref,
 ) {
   const t = useT()
   const isRemote = side === 'remote'
+  /** 终端当前目录：远程面板据此跟随（本地面板不订阅） */
+  const remoteCwd = useSessionStore(s => (isRemote && connectionId ? s.remoteCwd[connectionId] : undefined))
 
   const [dir, setDir] = useState('')
   const [input, setInput] = useState('')
@@ -251,6 +256,18 @@ export const FilePane = forwardRef<PaneHandle, FilePaneProps>(function FilePane(
   useEffect(() => {
     void loadTo(dirRef.current)
   }, [loadTo, nonceRef.current]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 远程面板跟随终端当前目录（终端 cd 后自动跳转；目录不存在时保持原路径）
+  useEffect(() => {
+    if (!isRemote || !sessionId || !remoteCwd) return
+    if (remoteCwd === dirRef.current) return
+    void window.api
+      .sftpList(sessionId, remoteCwd)
+      .then(list => commitDir(remoteCwd, list))
+      .catch(() => {
+        // 软链目标/权限不足等场景静默忽略
+      })
+  }, [isRemote, sessionId, remoteCwd, commitDir])
 
   const visible = entries ? entries.filter(f => matchFilter(f, filter)) : []
 

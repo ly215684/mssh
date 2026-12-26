@@ -65,6 +65,7 @@ func (s *Store) readLocked() (StoredConfig, bool) {
 		}
 	}
 	cfg.Settings.Toolbar = model.NormalizeToolbar(&cfg.Settings.Toolbar)
+	cfg.Settings.Terminal.Highlight = model.NormalizeHighlight(cfg.Settings.Terminal.Highlight)
 	migrated := s.decryptLocked(&cfg)
 	return cfg, migrated
 }

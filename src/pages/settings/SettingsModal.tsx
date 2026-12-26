@@ -7,9 +7,12 @@ import {
   Globe,
   GripVertical,
   Palette,
+  Plus,
+  RotateCcw,
   Server,
   SlidersHorizontal,
   SquareTerminal,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import { useAppStore } from '../../stores/appStore'
@@ -20,6 +23,7 @@ import { Button, Input, PasswordInput, message, confirm, Modal, Segmented, Selec
 import { useState } from 'react'
 import {
   AI_PROVIDER_PRESETS,
+  DEFAULT_HIGHLIGHT_PALETTE,
   normalizeToolbarSettings,
   type AiErrorCode,
   type AiProviderId,
@@ -60,10 +64,12 @@ export function SettingsModal() {
   const setOpen = useUiStore(s => s.setSettingsOpen)
   const settings = useAppStore(s => s.settings)
   const dataDir = useAppStore(s => s.dataDir)
-  const { setSettings, setLanguage, setTheme, setTerminal, setToolbar, setSsh, setAi, setSync, setWebdav } =
+  const { setSettings, setLanguage, setTheme, setTerminal, setTerminalHighlight, setToolbar, setSsh, setAi, setSync, setWebdav } =
     useAppStore.getState()
 
   const [tab, setTab] = useState<SettingsTab>('general')
+  /** 自定义高亮关键词输入框 */
+  const [keywordInput, setKeywordInput] = useState('')
   /** 工具栏拖拽中的行索引与目标行索引 */
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
@@ -213,6 +219,21 @@ export function SettingsModal() {
 
   /** 工具栏配置（归一化后展示，避免旧配置缺项） */
   const toolbarItems = normalizeToolbarSettings(settings.toolbar).items
+
+  /** 终端关键词高亮配色池 */
+  const highlightPalette = settings.terminal.highlight.palette
+  /** 终端关键词高亮自定义关键词 */
+  const highlightKeywords: string[] = settings.terminal.highlight.keywords ?? []
+
+  /** 添加自定义高亮关键词（去重、忽略空） */
+  function addHighlightKeyword() {
+    const value = keywordInput.trim()
+    if (!value) return
+    if (!highlightKeywords.some(k => k.toLowerCase() === value.toLowerCase())) {
+      setTerminalHighlight({ keywords: [...highlightKeywords, value] })
+    }
+    setKeywordInput('')
+  }
 
   /** 拖拽排序：移动后立即写回设置 */
   function moveToolbarItem(from: number, to: number) {
@@ -365,6 +386,137 @@ export function SettingsModal() {
                   onChange={v => setTerminal({ bellStyle: v ? 'sound' : 'none' })}
                 />
               </Row>
+
+              <div className="py-3">
+                <div className="flex items-center justify-between gap-6">
+                  <div className="min-w-0">
+                    <div className="text-[13px] text-fg">{t('settings.termHighlight')}</div>
+                    <div className="text-xs text-faint mt-0.5">{t('settings.termHighlightDesc')}</div>
+                  </div>
+                  <div className="w-44 shrink-0 flex justify-end">
+                    <Switch
+                      checked={settings.terminal.highlight.enabled}
+                      onChange={v => setTerminalHighlight({ enabled: v })}
+                    />
+                  </div>
+                </div>
+
+                {settings.terminal.highlight.enabled && (
+                  <div className="mt-3 space-y-3">
+                    <div className="rounded-md border border-bd p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[13px] text-fg">{t('settings.termHighlightPalette')}</div>
+                        <div className="text-xs text-faint mt-0.5">{t('settings.termHighlightPaletteDesc')}</div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          variant="secondary"
+                          icon={<Plus size={14} />}
+                          onClick={() => setTerminalHighlight({ palette: [...highlightPalette, '#38bdf8'] })}
+                        >
+                          {t('settings.termHighlightAdd')}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          icon={<RotateCcw size={14} />}
+                          onClick={() => setTerminalHighlight({ palette: [...DEFAULT_HIGHLIGHT_PALETTE] })}
+                        >
+                          {t('settings.termHighlightReset')}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {highlightPalette.map((color, idx) => (
+                        <div
+                          key={`${color}-${idx}`}
+                          className="flex items-center gap-1 rounded-md border border-bd pl-1 pr-0.5 py-0.5"
+                        >
+                          <input
+                            type="color"
+                            value={color}
+                            onChange={e => {
+                              const next = [...highlightPalette]
+                              next[idx] = e.target.value
+                              setTerminalHighlight({ palette: next })
+                            }}
+                            className="size-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                            aria-label={color}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTerminalHighlight({
+                                palette: highlightPalette.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="size-6 flex items-center justify-center rounded text-dim hover:text-danger hover:bg-danger/10"
+                            title={t('common.delete')}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                      {highlightPalette.length === 0 && (
+                        <div className="text-xs text-faint">{t('settings.termHighlightPaletteDesc')}</div>
+                      )}
+                    </div>
+                    </div>
+
+                    <div className="rounded-md border border-bd p-3">
+                      <div className="text-[13px] text-fg">{t('settings.termHighlightKeywords')}</div>
+                      <div className="text-xs text-faint mt-0.5">{t('settings.termHighlightKeywordsDesc')}</div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <Input
+                          value={keywordInput}
+                          onChange={e => setKeywordInput(e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              addHighlightKeyword()
+                            }
+                          }}
+                          placeholder={t('settings.termHighlightKeywordPh')}
+                          spellCheck={false}
+                        />
+                        <Button
+                          variant="secondary"
+                          icon={<Plus size={14} />}
+                          onClick={addHighlightKeyword}
+                        >
+                          {t('settings.termHighlightAddKeyword')}
+                        </Button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {highlightKeywords.map((kw, idx) => (
+                          <span
+                            key={`${kw}-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-bd bg-hover pl-2 pr-1 py-0.5 text-xs text-fg font-mono"
+                          >
+                            {kw}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTerminalHighlight({
+                                  keywords: highlightKeywords.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="size-5 flex items-center justify-center rounded text-dim hover:text-danger hover:bg-danger/10"
+                              title={t('common.delete')}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </span>
+                        ))}
+                        {highlightKeywords.length === 0 && (
+                          <div className="text-xs text-faint">{t('settings.termHighlightKeywordsEmpty')}</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

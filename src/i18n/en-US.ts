@@ -134,6 +134,8 @@ export default {
   'term.monitor': 'Monitor',
   'term.firewall': 'Firewall',
   'term.system': 'System',
+  'term.hidePanel': 'Collapse bottom panel',
+  'term.showPanel': 'Expand bottom panel',
 
   // VNC
   'vnc.ctrlAltDel': 'Send Ctrl+Alt+Del',
@@ -492,9 +494,20 @@ export default {
   'settings.bellSound': 'Sound',
   'settings.editorMaxSize': 'Editor file limit (MB)',
   'settings.editorMaxSizeDesc': 'Maximum file size the remote text editor can open; files larger than this will be rejected',
-  'settings.toolbar': 'Toolbar',
+  'settings.termHighlight': 'Keyword highlighting',
+  'settings.termHighlightDesc': 'Highlight common command keywords in terminal output; the hostname always uses the theme accent color',
+  'settings.termHighlightPalette': 'Random color pool',
+  'settings.termHighlightPaletteDesc': 'Each keyword occurrence picks a random color from this pool',
+  'settings.termHighlightAdd': 'Add color',
+  'settings.termHighlightReset': 'Reset to default',
+  'settings.termHighlightKeywords': 'Custom keywords',
+  'settings.termHighlightKeywordsDesc': 'Extra keywords to highlight on top of the built-in common commands (whole-word, case-insensitive)',
+  'settings.termHighlightKeywordPh': 'Type a keyword and press Enter',
+  'settings.termHighlightAddKeyword': 'Add',
+  'settings.termHighlightKeywordsEmpty': 'No custom keywords yet',
+  'settings.toolbar': 'Panels',
   'settings.toolbarDesc':
-    'Customize which terminal toolbar buttons are shown and their order. Drag the handle on the left to reorder.',
+    'Customize which tabs appear in the bottom panel of the connection page and their order. Drag the handle on the left to reorder; the AI assistant button lives in the terminal top bar.',
   'settings.toolbar.aiDesc': 'Open the AI assistant panel beside the terminal',
   'settings.toolbar.dockerDesc': 'Manage remote Docker containers and images',
   'settings.toolbar.cronDesc': "Manage the current user's crontab scheduled tasks",
@@ -505,7 +518,7 @@ export default {
   'settings.toolbar.telnetHint':
     'Telnet connections do not support Docker, Scheduled Tasks, Monitor, System or File Transfer; those buttons only appear for SSH connections.',
   'settings.toolbar.disconnectHint':
-    'The Disconnect button is always shown at the far right and is not customizable.',
+    'The Disconnect button is always shown at the far right of the terminal top bar and is not customizable.',
   'settings.keepalive': 'Keep-alive interval (s)',
   'settings.keepaliveDesc': 'Sends periodic probes on idle connections to keep NAT/firewalls from dropping the link; 0 disables (not recommended)',
   'settings.timeout': 'Connect timeout (s)',

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- Provider 组件与 useT/getGlobalT 有意共置，后者被全项目引用 */
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
 import type { Language } from '@shared/types'
 import { useAppStore } from '../stores/appStore'

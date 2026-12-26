@@ -42,6 +42,28 @@ export interface ConnGroup {
   collapsed?: boolean
 }
 
+/** 终端关键词高亮设置 */
+export interface TerminalHighlightSettings {
+  /** 是否启用关键词高亮 */
+  enabled: boolean
+  /** 关键词随机取色的颜色池（#RRGGBB） */
+  palette: string[]
+  /** 用户自定义的额外高亮关键词（在内置常见命令之外追加，整词匹配） */
+  keywords: string[]
+}
+
+/** 默认关键词高亮配色池（深浅主题下均保持可读） */
+export const DEFAULT_HIGHLIGHT_PALETTE = [
+  '#f87171',
+  '#fbbf24',
+  '#34d399',
+  '#38bdf8',
+  '#c084fc',
+  '#f472b6',
+  '#facc15',
+  '#2dd4bf',
+]
+
 /** 终端设置 */
 export interface TerminalSettings {
   fontFamily: string
@@ -52,6 +74,8 @@ export interface TerminalSettings {
   bellStyle: 'none' | 'sound'
   /** 远程文本编辑器允许的最大文件大小（MB） */
   editorMaxSizeMB: number
+  /** 输出关键词高亮 */
+  highlight: TerminalHighlightSettings
 }
 
 /** SSH 连接设置 */
@@ -518,6 +542,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     scrollback: 5000,
     bellStyle: 'none',
     editorMaxSizeMB: 2,
+    highlight: {
+      enabled: false,
+      palette: [...DEFAULT_HIGHLIGHT_PALETTE],
+      keywords: [],
+    },
   },
   toolbar: {
     items: DEFAULT_TOOLBAR_ITEMS.map(i => ({ ...i })),

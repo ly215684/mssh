@@ -303,6 +303,13 @@ export interface SysStats {
   diskTotal: number;
 }
 
+/** TerminalHighlightSettings 是终端关键词高亮设置。 */
+export interface TerminalHighlightSettings {
+  enabled: boolean;
+  palette: string[];
+  keywords: string[];
+}
+
 /** TerminalSettings 是终端设置。 */
 export interface TerminalSettings {
   fontFamily: string;
@@ -312,6 +319,7 @@ export interface TerminalSettings {
   scrollback: number;
   bellStyle: string;
   editorMaxSizeMB: number;
+  highlight: TerminalHighlightSettings;
 }
 
 /** ToolbarItemState 是终端工具栏按钮状态。 */

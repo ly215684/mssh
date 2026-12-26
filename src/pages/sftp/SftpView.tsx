@@ -148,6 +148,7 @@ export function SftpView({ tab }: { tab: SessionTab }) {
                 key={sessionId}
                 side="remote"
                 sessionId={sessionId}
+                connectionId={tab.connectionId}
                 onTransfer={handleTransfer}
                 onPack={handlePack}
               />

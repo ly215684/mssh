@@ -11,6 +11,23 @@ var DefaultToolbarItems = []ToolbarItemState{
 	{ID: "sftp", Enabled: true},
 }
 
+// DefaultHighlightPalette 是终端关键词高亮的默认配色池（与前端保持一致）。
+var DefaultHighlightPalette = []string{
+	"#f87171", "#fbbf24", "#34d399", "#38bdf8",
+	"#c084fc", "#f472b6", "#facc15", "#2dd4bf",
+}
+
+// NormalizeHighlight 归一化关键词高亮配置：配色池为空时回退默认，关键词确保为非 nil 切片。
+func NormalizeHighlight(h TerminalHighlightSettings) TerminalHighlightSettings {
+	if len(h.Palette) == 0 {
+		h.Palette = append([]string{}, DefaultHighlightPalette...)
+	}
+	if h.Keywords == nil {
+		h.Keywords = []string{}
+	}
+	return h
+}
+
 // DefaultSettings 返回一份全新的默认设置（嵌套对象均为独立副本）。
 func DefaultSettings() AppSettings {
 	return AppSettings{
@@ -26,6 +43,11 @@ func DefaultSettings() AppSettings {
 			Scrollback:      5000,
 			BellStyle:       "none",
 			EditorMaxSizeMB: 2,
+			Highlight: TerminalHighlightSettings{
+				Enabled:  false,
+				Palette:  append([]string{}, DefaultHighlightPalette...),
+				Keywords: []string{},
+			},
 		},
 		Toolbar: NormalizeToolbar(nil),
 		SSH: SshSettings{

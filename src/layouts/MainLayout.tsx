@@ -2,25 +2,18 @@ import { useEffect } from 'react'
 import { SquareTerminal, Plus } from 'lucide-react'
 import { TitleBar } from './TitleBar'
 import { Sidebar } from './Sidebar'
-import { TabBar } from './TabBar'
 import { StatusBar } from './StatusBar'
+import { Workspace } from './Workspace'
 import { DEFAULT_TOOLBAR_ITEMS } from '@shared/types'
 import { useAppStore } from '../stores/appStore'
-import { useSessionStore } from '../stores/sessionStore'
+import { useSessionStore, type ToolPanelId } from '../stores/sessionStore'
 import { useUiStore } from '../stores/uiStore'
 import { useT } from '../i18n/I18nProvider'
-import { TerminalView } from '../pages/terminal/TerminalView'
-import { SftpView } from '../pages/sftp/SftpView'
-import { DockerView } from '../pages/docker/DockerView'
-import { CronView } from '../pages/cron/CronView'
-import { MonitorView } from '../pages/monitor/MonitorView'
-import { FirewallView } from '../pages/firewall/FirewallView'
-import { SystemView } from '../pages/system/SystemView'
 import { VncView } from '../pages/vnc/VncView'
 import { AiFloatingPanel } from '../pages/ai/AiView'
 import { Button } from '../components/ui'
 
-/** 全局快捷键：Ctrl+Tab 切换标签 / Ctrl+W 关闭标签 / Ctrl+N 新建连接 / Ctrl+, 设置 */
+/** 全局快捷键：Ctrl+Tab 切换下栏面板 / Ctrl+W 关闭连接页 / Ctrl+N 新建连接 / Ctrl+, 设置 */
 function useHotkeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -29,18 +22,22 @@ function useHotkeys() {
       const el = e.target as HTMLElement | null
       if (el && el.closest('.xterm')) return
 
-      const { tabs, activeTabId, setActive, closeTab } = useSessionStore.getState()
+      const { tabs, activeTabId, toolPanels, setToolPanel, closeTab } = useSessionStore.getState()
       const ui = useUiStore.getState()
 
       if (e.key === 'Tab') {
         e.preventDefault()
-        if (tabs.length > 1) {
-          const idx = tabs.findIndex(t => t.id === activeTabId)
-          const next = e.shiftKey
-            ? (idx - 1 + tabs.length) % tabs.length
-            : (idx + 1) % tabs.length
-          setActive(tabs[next].id)
-        }
+        const tab = tabs.find(t => t.id === activeTabId)
+        if (!tab) return
+        // 终端 / VNC 之外的连接页无下栏，忽略
+        const items = (
+          useAppStore.getState().settings.toolbar?.items ?? DEFAULT_TOOLBAR_ITEMS
+        ).filter(i => i.enabled && i.id !== 'ai')
+        if (items.length < 2) return
+        const cur = toolPanels[tab.connectionId] ?? 'sftp'
+        const idx = items.findIndex(i => i.id === cur)
+        const next = items[(idx + (e.shiftKey ? -1 : 1) + items.length) % items.length]
+        setToolPanel(tab.connectionId, next.id as ToolPanelId)
       } else if (e.key === 'w' || e.key === 'W') {
         e.preventDefault()
         if (activeTabId) closeTab(activeTabId)
@@ -57,7 +54,7 @@ function useHotkeys() {
   }, [])
 }
 
-/** 主界面骨架：标题栏 + [侧栏 | 标签栏 + 内容 + 状态栏] */
+/** 主界面骨架：标题栏 + [侧栏 | 连接工作区 + 状态栏] */
 export function MainLayout() {
   useHotkeys()
   const activeTab = useSessionStore(s => s.tabs.find(x => x.id === s.activeTabId))
@@ -73,30 +70,17 @@ export function MainLayout() {
       <div className="flex flex-1 min-h-0">
         <Sidebar />
         <main className="flex flex-col flex-1 min-w-0">
-          <TabBar />
           <div className="flex-1 min-h-0 relative overflow-hidden">
             {activeTab ? (
-              activeTab.type === 'terminal' ? (
-                <TerminalView key={activeTab.id} tab={activeTab} />
-              ) : activeTab.type === 'vnc' ? (
+              activeTab.type === 'vnc' ? (
                 <VncView key={activeTab.id} tab={activeTab} />
-              ) : activeTab.type === 'docker' ? (
-                <DockerView key={activeTab.id} tab={activeTab} />
-              ) : activeTab.type === 'cron' ? (
-                <CronView key={activeTab.id} tab={activeTab} />
-              ) : activeTab.type === 'monitor' ? (
-                <MonitorView key={activeTab.id} tab={activeTab} />
-              ) : activeTab.type === 'firewall' ? (
-                <FirewallView key={activeTab.id} tab={activeTab} />
-              ) : activeTab.type === 'system' ? (
-                <SystemView key={activeTab.id} tab={activeTab} />
               ) : (
-                <SftpView key={activeTab.id} tab={activeTab} />
+                <Workspace key={activeTab.id} tab={activeTab} />
               )
             ) : (
               <Welcome onQuick={() => setQuickConnOpen(true)} onNew={() => openNewConn()} />
             )}
-            {/* AI 助手：仅在 SSH 终端页悬浮于右侧，不占用标签；工具栏关闭 AI 入口时不渲染 */}
+            {/* AI 助手：右侧悬浮面板（不占用下栏页签），工具栏关闭 AI 入口时不渲染 */}
             {activeTab?.type === 'terminal' && aiEnabled && <AiFloatingPanel />}
           </div>
           <StatusBar />
@@ -106,7 +90,7 @@ export function MainLayout() {
   )
 }
 
-/** 无标签时的欢迎页 */
+/** 无连接页时的欢迎页 */
 function Welcome({ onQuick, onNew }: { onQuick: () => void; onNew: () => void }) {
   const t = useT()
   return (

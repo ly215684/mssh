@@ -3,18 +3,29 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
+import { DEFAULT_HIGHLIGHT_PALETTE } from '@shared/types'
 import { useAppStore } from '../../stores/appStore'
-import { getTerminalTheme } from '../../theme/themes'
+import { useSessionStore } from '../../stores/sessionStore'
+import { getTerminalAccent, getTerminalTheme } from '../../theme/themes'
+import { applyCdCommand } from '../../utils/shellPath'
+import { DEFAULT_HIGHLIGHT_KEYWORDS, TerminalHighlighter } from '../../utils/terminalHighlight'
 import { Clipboard, Copy } from 'lucide-react'
 import { useCtxStore } from '../../components/ui/ContextMenu'
+
+/** 关键词集合（模块级复用，避免每次渲染重建） */
+const HIGHLIGHT_KEYWORDS = new Set(DEFAULT_HIGHLIGHT_KEYWORDS)
 
 interface TermProps {
   /** SSH 会话 id；变化时重建终端（重连场景） */
   sessionId: string
+  /** 连接 id：用于把终端当前目录同步给 SFTP 远程面板 */
+  connectionId: string
+  /** 当前连接主机名：命中时固定使用主题强调色高亮 */
+  host: string
 }
 
-/** xterm.js 封装：数据流、自适应、主题/设置热更新、右键复制粘贴 */
-export function Term({ sessionId }: TermProps) {
+/** xterm.js 封装：数据流、自适应、主题/设置热更新、右键复制粘贴、cwd 跟踪 */
+export function Term({ sessionId, connectionId, host }: TermProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -44,8 +55,78 @@ export function Term({ sessionId }: TermProps) {
     term.open(el)
     fit.fit()
 
-    const offData = window.api.onSshData(sessionId, d => term.write(d))
-    const dataSub = term.onData(d => window.api.sshWrite(sessionId, d))
+    // 关键词高亮：SSH 数据经着色器处理后写入终端（配置实时读取，支持热更新）
+    // 关键词集合 = 内置常见命令 + 用户自定义（按数组引用缓存，避免每次写入重建）
+    let kwCache: { ref: string[] | undefined; set: Set<string> } | null = null
+    const resolveKeywords = (user: string[] | undefined): Set<string> => {
+      if (kwCache && kwCache.ref === user) return kwCache.set
+      const set = new Set(HIGHLIGHT_KEYWORDS)
+      for (const k of user ?? []) {
+        const v = k.trim().toLowerCase()
+        if (v) set.add(v)
+      }
+      kwCache = { ref: user, set }
+      return set
+    }
+    const highlighter = new TerminalHighlighter(
+      s => term.write(s),
+      () => {
+        const st = useAppStore.getState().settings
+        const hl = st.terminal.highlight
+        return {
+          enabled: hl.enabled,
+          host,
+          accent: getTerminalAccent(st.theme),
+          keywords: resolveKeywords(hl.keywords),
+          palette: hl.palette && hl.palette.length > 0 ? hl.palette : DEFAULT_HIGHLIGHT_PALETTE,
+        }
+      },
+    )
+
+    const offData = window.api.onSshData(sessionId, d => highlighter.push(d))
+
+    // 跟踪终端当前目录：优先 OSC 7（shell 主动上报），否则解析输入的 cd 命令
+    const oscSub = term.parser.registerOscHandler(7, data => {
+      const m = /^file:\/\/[^/]*(\/.*)$/.exec(data)
+      if (m) {
+        try {
+          useSessionStore.getState().setRemoteCwd(connectionId, decodeURIComponent(m[1]))
+        } catch {
+          // 非法 URI 时忽略
+        }
+      }
+      return true
+    })
+
+    let lineBuf = ''
+    const commitLine = () => {
+      const st = useSessionStore.getState()
+      const next = applyCdCommand(
+        lineBuf,
+        st.remoteCwd[connectionId] ?? '',
+        st.remoteHome[connectionId] ?? '',
+      )
+      lineBuf = ''
+      if (next) st.setRemoteCwd(connectionId, next)
+    }
+    const trackInput = (d: string) => {
+      // 全屏程序（vim / less / tmux 等）走 alternate buffer，输入不是 shell 命令
+      if (term.buffer.active.type === 'alternate') {
+        lineBuf = ''
+        return
+      }
+      for (const ch of d) {
+        if (ch === '\r' || ch === '\n') commitLine()
+        else if (ch === '\x7f') lineBuf = lineBuf.slice(0, -1)
+        else if (ch === '\x03' || ch === '\x15') lineBuf = ''
+        else if (ch >= ' ') lineBuf += ch
+      }
+    }
+
+    const dataSub = term.onData(d => {
+      trackInput(d)
+      window.api.sshWrite(sessionId, d)
+    })
     const resizeSub = term.onResize(({ cols, rows }) => window.api.sshResize(sessionId, cols, rows))
     window.api.sshResize(sessionId, term.cols, term.rows)
 
@@ -120,6 +201,8 @@ export function Term({ sessionId }: TermProps) {
     return () => {
       el.removeEventListener('contextmenu', onContextMenu)
       offData()
+      highlighter.dispose()
+      oscSub.dispose()
       dataSub.dispose()
       resizeSub.dispose()
       ro.disconnect()

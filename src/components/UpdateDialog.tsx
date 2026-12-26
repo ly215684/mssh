@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- 对话框组件与 useCheckUpdate hook 有意共置 */
 import { useEffect } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
 import { useT, getGlobalT } from '../i18n/I18nProvider'

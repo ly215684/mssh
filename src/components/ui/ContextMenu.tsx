@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- 宿主组件与 useCtxStore/useContextMenu 有意共置，store 被全项目引用 */
 import { useCallback } from 'react'
 import { create } from 'zustand'
 import type { MouseEvent as ReactMouseEvent } from 'react'

@@ -220,3 +220,8 @@ export function getTerminalTheme(id: ThemeMode): ITheme {
     ...(meta.kind === 'dark' ? ANSI_DARK : ANSI_LIGHT),
   }
 }
+
+/** 取主题强调色（关键词高亮中主机名固定使用该色） */
+export function getTerminalAccent(id: ThemeMode): string {
+  return (THEME_META.find(t => t.id === id) ?? THEME_META[0]).accent
+}

@@ -47,15 +47,23 @@ type ConnGroup struct {
 	Collapsed bool   `json:"collapsed,omitempty"`
 }
 
+// TerminalHighlightSettings 是终端关键词高亮设置。
+type TerminalHighlightSettings struct {
+	Enabled  bool     `json:"enabled"`
+	Palette  []string `json:"palette"`
+	Keywords []string `json:"keywords"`
+}
+
 // TerminalSettings 是终端设置。
 type TerminalSettings struct {
-	FontFamily      string `json:"fontFamily"`
-	FontSize        int    `json:"fontSize"`
-	CursorStyle     string `json:"cursorStyle"`
-	CursorBlink     bool   `json:"cursorBlink"`
-	Scrollback      int    `json:"scrollback"`
-	BellStyle       string `json:"bellStyle"`
-	EditorMaxSizeMB int    `json:"editorMaxSizeMB"`
+	FontFamily      string                    `json:"fontFamily"`
+	FontSize        int                       `json:"fontSize"`
+	CursorStyle     string                    `json:"cursorStyle"`
+	CursorBlink     bool                      `json:"cursorBlink"`
+	Scrollback      int                       `json:"scrollback"`
+	BellStyle       string                    `json:"bellStyle"`
+	EditorMaxSizeMB int                       `json:"editorMaxSizeMB"`
+	Highlight       TerminalHighlightSettings `json:"highlight"`
 }
 
 // SshSettings 是 SSH 连接设置。

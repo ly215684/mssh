@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- 宿主组件与命令式 message API 有意共置，拆分会让大量调用方改导入 */
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, Info, XCircle, type LucideIcon } from 'lucide-react'

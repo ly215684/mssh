@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SessionTab, SshSessionInfo } from '@shared/types'
+import type { SessionTab, SshSessionInfo, ToolbarItemId } from '@shared/types'
 import { useConnStore } from './connStore'
 import { useAppStore } from './appStore'
 import { errorAlert, message } from '../components/ui'
@@ -7,7 +7,10 @@ import { getGlobalT } from '../i18n/I18nProvider'
 
 export type ConnSessionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
-/** 每个连接共享一个 SSH 会话（终端与 SFTP 标签共用） */
+/** 下栏功能面板（不含 AI，AI 仍是终端页右侧悬浮面板） */
+export type ToolPanelId = Exclude<ToolbarItemId, 'ai'>
+
+/** 每个连接共享一个 SSH 会话（终端与文件传输等面板共用） */
 interface ConnSession {
   sshSessionId: string | null
   info: SshSessionInfo | null
@@ -18,19 +21,28 @@ interface ConnSession {
 }
 
 interface SessionState {
+  /** 连接页（一个连接一个页面，不再按功能拆标签） */
   tabs: SessionTab[]
   activeTabId: string | null
   /** key: connectionId */
   connSessions: Record<string, ConnSession>
-  /** 置空某个标签的虚拟终端重载计数（用于重连刷新） */
+  /** 每个连接页下栏当前功能面板 */
+  toolPanels: Record<string, ToolPanelId>
+  /** 每个连接页下栏是否展开 */
+  toolPaneOpen: Record<string, boolean>
+  /** 终端当前工作目录（SFTP 远程面板跟随终端，key: connectionId） */
+  remoteCwd: Record<string, string>
+  /** 远端家目录（解析 cd ~ 用，key: connectionId） */
+  remoteHome: Record<string, string>
   openTerminal: (connectionId: string) => Promise<void>
-  openSftp: (connectionId: string) => Promise<void>
-  openDocker: (connectionId: string) => Promise<void>
-  openCron: (connectionId: string) => Promise<void>
   openVnc: (connectionId: string) => Promise<void>
-  openMonitor: (connectionId: string) => Promise<void>
-  openFirewall: (connectionId: string) => Promise<void>
-  openSystem: (connectionId: string) => Promise<void>
+  /** 切换下栏功能面板（会自动展开下栏） */
+  setToolPanel: (connectionId: string, panel: ToolPanelId) => void
+  setToolPaneOpen: (connectionId: string, open: boolean) => void
+  /** 记录终端当前目录（SFTP 远程面板据此跟随） */
+  setRemoteCwd: (connectionId: string, dir: string) => void
+  /** 记录远端家目录（连接建立后调用，同时作为初始 cwd） */
+  setRemoteHome: (connectionId: string, home: string) => void
   closeTab: (tabId: string) => void
   setActive: (tabId: string) => void
   reconnect: (connectionId: string) => Promise<void>
@@ -42,17 +54,6 @@ interface SessionState {
   saveLayout: () => void
   /** 停止自动重连（保留 closed 状态，可手动重连） */
   stopRetry: (connectionId: string) => void
-}
-
-function tabTitle(type: SessionTab['type'], connName: string): string {
-  if (type === 'sftp') return 'SFTP'
-  if (type === 'docker') return 'Docker'
-  if (type === 'cron') return 'Cron'
-  if (type === 'monitor') return 'Monitor'
-  if (type === 'firewall') return 'Firewall'
-  if (type === 'system') return 'System'
-  // terminal / vnc 均显示连接名
-  return connName
 }
 
 async function ensureSession(
@@ -90,6 +91,7 @@ async function ensureSession(
       },
     }))
     bindSession(connectionId, info.sessionId)
+    seedRemoteHome(connectionId, info.sessionId)
     return info.sessionId
   } catch (e) {
     set(s => ({
@@ -147,6 +149,20 @@ function unbindConnection(connectionId: string) {
   }
 }
 
+/** 连接建立后读取远端家目录：作为终端初始 cwd，SFTP 远程面板据此定位 */
+function seedRemoteHome(connectionId: string, sessionId: string) {
+  const proto = useConnStore.getState().getConnection(connectionId)?.protocol ?? 'ssh'
+  if (proto !== 'ssh') return
+  window.api
+    .sftpHome(sessionId)
+    .then(home => {
+      if (home) useSessionStore.getState().setRemoteHome(connectionId, home)
+    })
+    .catch(() => {
+      // SFTP 子系统不可用时忽略，远程面板回落到根目录
+    })
+}
+
 /** 排定第 attempt 次重试；超过上限则放弃（回到手动重连） */
 function scheduleRetry(connectionId: string, attempt: number) {
   clearRetryTimer(connectionId)
@@ -179,6 +195,7 @@ async function attemptReconnect(connectionId: string, attempt: number) {
       retryAttempt: undefined,
     })
     bindSession(connectionId, info.sessionId)
+    seedRemoteHome(connectionId, info.sessionId)
     clearRetryTimer(connectionId)
   } catch (e) {
     patchConnSession(connectionId, {
@@ -212,15 +229,20 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   tabs: [],
   activeTabId: null,
   connSessions: {},
+  toolPanels: {},
+  toolPaneOpen: {},
+  remoteCwd: {},
+  remoteHome: {},
 
   openTerminal: async connectionId => {
-    // VNC 连接无文本终端，分流到 VNC 画面标签
+    // VNC 连接无文本终端，分流到 VNC 画面页
     const proto = useConnStore.getState().getConnection(connectionId)?.protocol
     if (proto === 'vnc') return get().openVnc(connectionId)
-    // 已存在终端标签则直接激活
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'terminal')
+    // 已存在连接页则直接激活
+    const existed = get().tabs.find(t => t.connectionId === connectionId)
     if (existed) {
       set({ activeTabId: existed.id })
+      get().saveLayout()
       return
     }
     const tabId = `${connectionId}-term`
@@ -229,17 +251,21 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set(s => {
       if (s.tabs.some(t => t.id === tabId)) return {}
       return {
-        tabs: [...s.tabs, { id: tabId, connectionId, type: 'terminal', title: tabTitle('terminal', connName) }],
+        tabs: [...s.tabs, { id: tabId, connectionId, type: 'terminal', title: connName }],
         activeTabId: tabId,
+        // 连接即默认展开下栏并打开文件传输
+        toolPanels: { ...s.toolPanels, [connectionId]: s.toolPanels[connectionId] ?? 'sftp' },
+        toolPaneOpen: { ...s.toolPaneOpen, [connectionId]: true },
       }
     })
     get().saveLayout()
   },
 
   openVnc: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'vnc')
+    const existed = get().tabs.find(t => t.connectionId === connectionId)
     if (existed) {
       set({ activeTabId: existed.id })
+      get().saveLayout()
       return
     }
     const tabId = `${connectionId}-vnc`
@@ -248,128 +274,34 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set(s => {
       if (s.tabs.some(t => t.id === tabId)) return {}
       return {
-        tabs: [...s.tabs, { id: tabId, connectionId, type: 'vnc', title: tabTitle('vnc', connName) }],
+        tabs: [...s.tabs, { id: tabId, connectionId, type: 'vnc', title: connName }],
         activeTabId: tabId,
       }
     })
     get().saveLayout()
   },
 
-  openSftp: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'sftp')
-    if (existed) {
-      set({ activeTabId: existed.id })
-      return
-    }
-    const tabId = `${connectionId}-sftp`
-    await ensureSession(get, set, connectionId)
-    set(s => {
-      if (s.tabs.some(t => t.id === tabId)) return {}
-      return {
-        tabs: [...s.tabs, { id: tabId, connectionId, type: 'sftp', title: tabTitle('sftp', '') }],
-        activeTabId: tabId,
-      }
-    })
-    get().saveLayout()
+  setToolPanel: (connectionId, panel) => {
+    set(s => ({
+      toolPanels: { ...s.toolPanels, [connectionId]: panel },
+      toolPaneOpen: { ...s.toolPaneOpen, [connectionId]: true },
+    }))
   },
 
-  openDocker: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'docker')
-    if (existed) {
-      set({ activeTabId: existed.id })
-      return
-    }
-    const tabId = `${connectionId}-docker`
-    await ensureSession(get, set, connectionId)
-    set(s => {
-      if (s.tabs.some(t => t.id === tabId)) return {}
-      return {
-        tabs: [...s.tabs, { id: tabId, connectionId, type: 'docker', title: tabTitle('docker', '') }],
-        activeTabId: tabId,
-      }
-    })
-    get().saveLayout()
+  setToolPaneOpen: (connectionId, open) => {
+    set(s => ({ toolPaneOpen: { ...s.toolPaneOpen, [connectionId]: open } }))
   },
 
-  openCron: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'cron')
-    if (existed) {
-      set({ activeTabId: existed.id })
-      return
-    }
-    const tabId = `${connectionId}-cron`
-    await ensureSession(get, set, connectionId)
-    set(s => {
-      if (s.tabs.some(t => t.id === tabId)) return {}
-      return {
-        tabs: [...s.tabs, { id: tabId, connectionId, type: 'cron', title: tabTitle('cron', '') }],
-        activeTabId: tabId,
-      }
-    })
-    get().saveLayout()
+  setRemoteCwd: (connectionId, dir) => {
+    set(s => ({ remoteCwd: { ...s.remoteCwd, [connectionId]: dir } }))
   },
 
-  openMonitor: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'monitor')
-    if (existed) {
-      set({ activeTabId: existed.id })
-      return
-    }
-    const tabId = `${connectionId}-monitor`
-    await ensureSession(get, set, connectionId)
-    set(s => {
-      if (s.tabs.some(t => t.id === tabId)) return {}
-      return {
-        tabs: [
-          ...s.tabs,
-          { id: tabId, connectionId, type: 'monitor', title: tabTitle('monitor', '') },
-        ],
-        activeTabId: tabId,
-      }
-    })
-    get().saveLayout()
-  },
-
-  openSystem: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'system')
-    if (existed) {
-      set({ activeTabId: existed.id })
-      return
-    }
-    const tabId = `${connectionId}-system`
-    await ensureSession(get, set, connectionId)
-    set(s => {
-      if (s.tabs.some(t => t.id === tabId)) return {}
-      return {
-        tabs: [
-          ...s.tabs,
-          { id: tabId, connectionId, type: 'system', title: tabTitle('system', '') },
-        ],
-        activeTabId: tabId,
-      }
-    })
-    get().saveLayout()
-  },
-
-  openFirewall: async connectionId => {
-    const existed = get().tabs.find(t => t.connectionId === connectionId && t.type === 'firewall')
-    if (existed) {
-      set({ activeTabId: existed.id })
-      return
-    }
-    const tabId = `${connectionId}-firewall`
-    await ensureSession(get, set, connectionId)
-    set(s => {
-      if (s.tabs.some(t => t.id === tabId)) return {}
-      return {
-        tabs: [
-          ...s.tabs,
-          { id: tabId, connectionId, type: 'firewall', title: tabTitle('firewall', '') },
-        ],
-        activeTabId: tabId,
-      }
-    })
-    get().saveLayout()
+  setRemoteHome: (connectionId, home) => {
+    set(s => ({
+      remoteHome: { ...s.remoteHome, [connectionId]: home },
+      // 新会话的初始 cwd 即家目录
+      remoteCwd: { ...s.remoteCwd, [connectionId]: home },
+    }))
   },
 
   closeTab: tabId => {
@@ -395,7 +327,15 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       set(s => {
         const connSessions = { ...s.connSessions }
         delete connSessions[tab.connectionId]
-        return { connSessions }
+        const toolPanels = { ...s.toolPanels }
+        delete toolPanels[tab.connectionId]
+        const toolPaneOpen = { ...s.toolPaneOpen }
+        delete toolPaneOpen[tab.connectionId]
+        const remoteCwd = { ...s.remoteCwd }
+        delete remoteCwd[tab.connectionId]
+        const remoteHome = { ...s.remoteHome }
+        delete remoteHome[tab.connectionId]
+        return { connSessions, toolPanels, toolPaneOpen, remoteCwd, remoteHome }
       })
       unbindConnection(tab.connectionId)
     }
@@ -429,14 +369,26 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       window.api.sshDisconnect(session.sshSessionId)
     }
 
-    // 关闭该连接下的所有标签（终端 / SFTP / Docker）
+    // 关闭该连接页面（终端 / VNC）
     const allTabs = get().tabs
     const remaining = allTabs.filter(t => t.connectionId !== connectionId)
     const connSessions = { ...get().connSessions }
     delete connSessions[connectionId]
+    const toolPanels = { ...get().toolPanels }
+    delete toolPanels[connectionId]
+    const toolPaneOpen = { ...get().toolPaneOpen }
+    delete toolPaneOpen[connectionId]
+    const remoteCwd = { ...get().remoteCwd }
+    delete remoteCwd[connectionId]
+    const remoteHome = { ...get().remoteHome }
+    delete remoteHome[connectionId]
     const patch: Partial<SessionState> = {
       tabs: remaining,
       connSessions,
+      toolPanels,
+      toolPaneOpen,
+      remoteCwd,
+      remoteHome,
     }
 
     const activeTabId = get().activeTabId
@@ -482,19 +434,30 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   restore: async (tabs, activeTabId) => {
+    // 旧布局可能包含同连接的多个功能标签：只恢复连接页，并沿用其最后的功能面板
+    const toolByConn = new Map<string, ToolPanelId>()
+    const restored = new Set<string>()
     for (const tab of tabs) {
+      const connectionId = tab.connectionId
       // 兼容旧版本遗留的无连接全局工具标签（如早期 AI 标签）
-      if (!tab.connectionId) continue
-      if (tab.type === 'terminal') await get().openTerminal(tab.connectionId)
-      else if (tab.type === 'vnc') await get().openVnc(tab.connectionId)
-      else if (tab.type === 'docker') await get().openDocker(tab.connectionId)
-      else if (tab.type === 'cron') await get().openCron(tab.connectionId)
-      else if (tab.type === 'monitor') await get().openMonitor(tab.connectionId)
-      else if (tab.type === 'firewall') await get().openFirewall(tab.connectionId)
-      else if (tab.type === 'system') await get().openSystem(tab.connectionId)
-      else await get().openSftp(tab.connectionId)
+      if (!connectionId) continue
+      if (tab.type !== 'terminal' && tab.type !== 'vnc') {
+        toolByConn.set(connectionId, tab.type as ToolPanelId)
+      }
+      if (restored.has(connectionId)) continue
+      restored.add(connectionId)
+      if (tab.type === 'vnc') await get().openVnc(connectionId)
+      else await get().openTerminal(connectionId)
     }
-    if (activeTabId) set({ activeTabId })
+    for (const [connectionId, panel] of toolByConn) {
+      if (get().tabs.some(t => t.connectionId === connectionId)) {
+        get().setToolPanel(connectionId, panel)
+      }
+    }
+    const activeConnId = tabs.find(t => t.id === activeTabId)?.connectionId
+    const page = activeConnId ? get().tabs.find(t => t.connectionId === activeConnId) : undefined
+    if (page) set({ activeTabId: page.id })
+    get().saveLayout()
   },
 
   saveLayout: () => {

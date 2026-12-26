@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- 宿主组件与命令式 confirm/alert API 有意共置，拆分会让大量调用方改导入 */
 import { useEffect, useReducer, useState } from 'react'
 import { Button } from './Button'
 import { Checkbox } from './Checkbox'

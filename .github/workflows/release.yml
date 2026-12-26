@@ -40,7 +40,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS, os: macos-latest, platform: 'darwin/arm64,darwin/amd64' }
+          # 暂时跳过 macOS 打包（恢复时取消下面一行的注释）
+          # - { name: macOS, os: macos-latest, platform: 'darwin/arm64,darwin/amd64' }
           - { name: Windows, os: ubuntu-latest, platform: 'windows/amd64,windows/arm64' }
           - { name: Linux, os: ubuntu-latest, platform: 'linux/amd64,linux/arm64' }
     runs-on: ${{ matrix.os }}
